@@ -1,0 +1,28 @@
+{
+  "version": "sources-v1",
+  "updated": "2026-12-07",
+  "note": "Роль evidence: источник может подтверждать или опровергать тезис. Роль claims: отсюда берём новости и посты для проверки. Веб-хосты совпадают с WEB_HOSTS агента (fact_agent/settings.py).",
+  "web": [
+    {"host": "cbr.ru", "publisher": "Банк России", "group": "official", "roles": ["evidence"]},
+    {"host": "www.cbr.ru", "publisher": "Банк России", "group": "official", "roles": ["evidence"]},
+    {"host": "rosstat.gov.ru", "publisher": "Росстат", "group": "official", "roles": ["evidence"]},
+    {"host": "government.ru", "publisher": "Правительство РФ", "group": "official", "roles": ["evidence"]},
+    {"host": "tass.ru", "publisher": "ТАСС", "group": "agency", "roles": ["evidence", "claims"]},
+    {"host": "ria.ru", "publisher": "РИА Новости", "group": "agency", "roles": ["evidence", "claims"]},
+    {"host": "interfax.ru", "publisher": "Интерфакс", "group": "agency", "roles": ["evidence", "claims"]},
+    {"host": "www.rbc.ru", "publisher": "РБК", "group": "media", "roles": ["evidence", "claims"]},
+    {"host": "www.kommersant.ru", "publisher": "Коммерсантъ", "group": "media", "roles": ["evidence", "claims"]},
+    {"host": "www.vedomosti.ru", "publisher": "Ведомости", "group": "media", "roles": ["evidence", "claims"]}
+  ],
+  "telegram": [
+    {"channel": "centralbank_russia", "publisher": "Банк России", "group": "official", "roles": ["evidence"]},
+    {"channel": "government_rus", "publisher": "Правительство РФ", "group": "official", "roles": ["evidence"]},
+    {"channel": "tass_agency", "publisher": "ТАСС", "group": "agency", "roles": ["evidence", "claims"]},
+    {"channel": "rian_ru", "publisher": "РИА Новости", "group": "agency", "roles": ["evidence", "claims"]},
+    {"channel": "interfaxonline", "publisher": "Интерфакс", "group": "agency", "roles": ["evidence", "claims"]},
+    {"channel": "rbc_news", "publisher": "РБК", "group": "media", "roles": ["evidence", "claims"]},
+    {"channel": "kommersant", "publisher": "Коммерсантъ", "group": "media", "roles": ["evidence", "claims"]},
+    {"channel": "vedomosti", "publisher": "Ведомости", "group": "media", "roles": ["evidence", "claims"]},
+    {"channel": "ru2ch", "publisher": "Ньюсач/Двач", "group": "aggregator", "roles": ["claims"]}
+  ]
+}
