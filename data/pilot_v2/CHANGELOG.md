@@ -16,7 +16,7 @@
 - Слой `news.jsonl` и поле `news_id`.
 - `event_group` и `split` (dev/test) **по событиям**: проверено, что ни одна группа не лежит в двух сплитах.
 - `origin_detail` (extracted / perturbed / unsupported_detail), признаки `has_number`, `has_date`, `has_exact_marker` для анализа шортката.
-- `annotator`, `verified_by_second=false` — задел под вторую аннотацию и κ.
+- `annotator`, `verified_by_second=false` - задел под вторую аннотацию и κ.
 - Валидатор `validate_v2.py` (схема, ссылки на evidence, правила kind/label, утечки между сплитами).
 
 ## Не сделано (нужны люди/время)

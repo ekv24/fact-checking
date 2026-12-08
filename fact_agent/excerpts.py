@@ -31,7 +31,7 @@ def normalized(text):
     """Normalize typography for matching, retaining original character coordinates."""
     out, positions = [], []
     table = str.maketrans({'ё': 'е', 'Ё': 'е', '«': '"', '»': '"', '“': '"', '”': '"',
-                          '–': '-', '—': '-', '−': '-'})
+                          '–': '-', '\u2014': '-', '−': '-'})
     for i, char in enumerate(text):
         if char in '\u00ad\u200b\ufeff':
             continue

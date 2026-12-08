@@ -31,7 +31,7 @@ class ExcerptTests(unittest.TestCase):
         self.assertEqual(info['tokens_total'], token_count(excerpt))
 
     def test_normalization_keeps_source_typography_and_numbers(self):
-        text = 'Банк\u00a0России сохранил ставку на уровне 14% — без изменений.'
+        text = 'Банк\u00a0России сохранил ставку на уровне 14% \u2014 без изменений.'
         snippet = 'Банк России сохранил ставку на уровне 14% - без изменений.'
         excerpt, _, info = select_excerpt(text, [snippet])
         self.assertEqual(info['method'], 'snippet_normalized')

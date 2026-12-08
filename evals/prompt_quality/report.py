@@ -18,7 +18,7 @@ LABELS={"task_accuracy":"Все вердикты задания", "grounded_task
 
 def stat(value):
     if not isinstance(value,dict):return str(value)
-    if value["value"] is None:return "—"
+    if value["value"] is None:return "-"
     return f'{value["n"]}/{value["d"]} ({value["value"]:.0%})'
 
 
@@ -56,13 +56,13 @@ def main(chosen):
     save(REPORT/"metrics.json",summary)
     chunks=['<h1>Проверка новостных тезисов</h1>',
             '<p>18 заданий, 20 тезисов. Сравнение промптов на Qwen3.8-27B, локальная квантизация UD-Q3_K_XL. '
-            'Для каждого разбиения используются одинаковые страницы. Оплаченных вызовов к Яндексу и NeuralDeep в основном эксперименте — 0.</p>',
+            'Для каждого разбиения используются одинаковые страницы. Оплаченных вызовов к Яндексу и NeuralDeep в основном эксперименте - 0.</p>',
             '<p><a href="results.md">Выводы и разбор ошибок</a> · <a href="protocol.md">Критерии оценки</a> · <a href="ground-truth.json">Эталонные ответы</a> · '
             '<a href="metrics.json">Все метрики в JSON</a> · <a href="experiments.zip">Журналы экспериментов и код</a></p>']
     if "holdout" in summary[chosen]:
         before = summary["baseline"]["holdout"]["summary"]["grounded_task_accuracy"]
         after = summary[chosen]["holdout"]["summary"]["grounded_task_accuracy"]
-        chunks += [f'<section class="result"><b>Контрольная выборка · {escape(chosen)}</b><p>Полностью верные задания с доказательством: <strong>{stat(before)} → {stat(after)}</strong>.</p><p>Выбор по dev зафиксирован до контрольного прогона. sgr1 меняет инструкции всех четырёх этапов, sgr2 — только извлечение доказательств.</p></section>']
+        chunks += [f'<section class="result"><b>Контрольная выборка · {escape(chosen)}</b><p>Полностью верные задания с доказательством: <strong>{stat(before)} → {stat(after)}</strong>.</p><p>Выбор по dev зафиксирован до контрольного прогона. sgr1 меняет инструкции всех четырёх этапов, sgr2 - только извлечение доказательств.</p></section>']
     for split,name in [("dev","Настройка"),("holdout","Контроль на других событиях")]:
         versions=[v for v in summary if split in summary[v]]
         if not versions:continue
@@ -95,10 +95,10 @@ def main(chosen):
                  table(["Версия","Статус","Вердикт","Цитаты","Раунды"],archive)]
     live = [json.loads(f.read_bytes()) for f in sorted((OUT/"live").glob("*.json"))]
     if live:
-        chunks += ["<h2>Проверка поиска в Яндексе</h2><p>Первый запрос с оператором site: для каждого варианта. Проверена первая пятёрка и чтение до двух страниц. Критерий совпадения — URL размеченного первоисточника.</p>",
+        chunks += ["<h2>Проверка поиска в Яндексе</h2><p>Первый запрос с оператором site: для каждого варианта. Проверена первая пятёрка и чтение до двух страниц. Критерий совпадения - URL размеченного первоисточника.</p>",
                    table(["Кейс","Версия","Запрос","Статус","Эталон в топ-5","Эталон прочитан"],
                          [[d["case"],d["version"],d["query"],d["status"],
-                           *([d.get("target_in_top5"), d.get("target_read")] if d["status"] in {"ok","empty","filtered"} else ["нет выдачи","—"])] for d in live])]
+                           *([d.get("target_in_top5"), d.get("target_read")] if d["status"] in {"ok","empty","filtered"} else ["нет выдачи","-"])] for d in live])]
     css="body{font:16px/1.5 'Segoe UI',sans-serif;color:#19332f;background:#f7f9f6;max-width:1060px;margin:auto;padding:32px}h1,h2{font-family:Georgia,serif}h1{font-size:42px}a{color:#006e63}table{border-collapse:collapse;width:100%;margin:1em 0;background:white}td,th{border-bottom:1px solid #d5ded8;padding:8px;text-align:left}details{padding:9px 0;border-bottom:1px solid #d5ded8}summary{cursor:pointer}h2{margin-top:2em}"
     css += ".result{background:#e2eee8;border-left:5px solid #177359;padding:18px 24px;margin:2em 0}.result strong{font-size:1.3em}blockquote{margin:1em 0;padding:1em;background:#edf3ef}footer{font-size:.85em;color:#43554e;overflow-wrap:anywhere}.trace{margin-left:1em}td{overflow-wrap:anywhere}table{table-layout:auto}@media(max-width:650px){body{padding:14px}td,th{font-size:13px;padding:4px}table{display:block;overflow-x:auto}}"
     (REPORT/"index.html").write_text('<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Оценка промптов</title><style>'+css+'</style><main>'+''.join(chunks)+'</main></html>',encoding="utf-8")
