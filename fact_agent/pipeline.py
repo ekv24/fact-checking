@@ -89,6 +89,7 @@ async def check_fact(llm, web, telegram, claim, card, published_at):
     past = {name: set() for name in branches}
     seen = {name: set() for name in branches}
     gap = None
+    has_read_candidates = False
     for number in range(1, MAX_ROUNDS + 1):
         plan = await llm.ask(schema,
             "Составь короткие поисковые запросы. " + instructions + "Ищи также возможное "
@@ -118,13 +119,15 @@ async def check_fact(llm, web, telegram, claim, card, published_at):
             usable_web_results = telegram is None and bool(result.candidates) and result.only_read_failures
             complete = complete and (result.complete or usable_web_results)
         if telegram is None and not candidates and results[0].only_read_failures:
-            card.update(status="incomplete", verdict=None, gap="pages_unavailable")
-            gap = card["gap"]
+            if not has_read_candidates:
+                gap = "pages_unavailable"
+                card.update(status="incomplete", verdict=None, gap=gap)
             continue
         if complete and gap == "pages_unavailable":
             if not candidates:
                 return
             card.update(status="completed", verdict="insufficient_data")
+        has_read_candidates = has_read_candidates or bool(candidates)
         card["evidence"].extend(await review(llm, claim, candidates, trace, published_at))
         verdict, gap = assess(card["evidence"])
         if not complete:
@@ -133,7 +136,7 @@ async def check_fact(llm, web, telegram, claim, card, published_at):
         if not gap:
             card.update(verdict=verdict, confidence="medium", confidence_reason="direct_quote_covers_conditions", gap=None)
             return
-        if not candidates and not card["evidence"]:
+        if not has_read_candidates:
             gap = "no_readable_candidates"
         card["gap"] = gap
 

@@ -106,6 +106,31 @@ class WorkflowTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["status"], "incomplete")
         self.assertIsNone(result["cards"][0]["verdict"])
 
+    async def test_later_read_failures_preserve_earlier_context(self):
+        news = "В 2025 году инфляция составила 5,2%."
+        quote = "В 2024 году инфляция составила 9,52%."
+
+        class InflationModel(Model):
+            async def ask(self, schema, instruction, data):
+                if schema is Extraction:
+                    return Extraction(claims=[dict(quote=news, text=news, kind="fact", slots=["2025 год"])])
+                if schema is EvidenceBatch:
+                    return EvidenceBatch(passages=[dict(candidate_id="D1", quote=quote, stance="context",
+                        direct=True, covers_conditions=False, rationale="Данные за другой год")])
+                return await super().ask(schema, instruction, data)
+
+        web = branch()
+        doc = Candidate(id=URL, source_id="cbr.ru", url=URL, text=quote)
+        denied = SearchResult(steps=[{"operation": "read", "status": "http_403"}])
+        web.search.side_effect = [SearchResult(steps=[{"operation": "read", "status": "ok"}],
+                                               candidates=[doc]), denied, denied]
+        result = await run(news, InflationModel(), web)
+        card = result["cards"][0]
+        self.assertEqual((result["status"], card["status"], card["verdict"], card["gap"]),
+                         ("completed", "completed", "insufficient_data", "missing_direct_evidence"))
+        self.assertEqual(card["evidence"][0]["quote"], quote)
+        self.assertEqual(card["trace"][-1]["steps"], denied.steps)
+
     async def test_evidence_first_found_in_third_round(self):
         doc = Candidate(id=URL, source_id="cbr.ru", url=URL, text=NEWS)
         web = branch()
