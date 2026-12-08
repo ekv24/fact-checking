@@ -2,7 +2,6 @@ import asyncio
 from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from functools import lru_cache
 import hmac
 import json
 import os
@@ -52,7 +51,8 @@ LOGIN_BLOCKED = "Слишком много попыток, попробуйте 
 DAILY_LIMIT = "Дневной лимит проверок исчерпан"
 
 
-def credentials_match(login, password, expected_login, expected_password):
+def credentials_match(login, password):
+    expected_login, expected_password = os.getenv("SVERKA_LOGIN"), os.getenv("SVERKA_PASSWORD")
     if not expected_login or not expected_password:
         return False
     login_ok = hmac.compare_digest(login.encode(), expected_login.encode())
@@ -67,7 +67,7 @@ def authenticate(login, password):
         if now < blocked_until:
             return LOGIN_BLOCKED
         failed_logins[:] = [t for t in failed_logins if now - t < 600]
-        if credentials_match(login, password, os.getenv("SVERKA_LOGIN"), os.getenv("SVERKA_PASSWORD")):
+        if credentials_match(login, password):
             return None
         failed_logins.append(now)
         if len(failed_logins) >= 5:
@@ -83,21 +83,11 @@ def web_hosts():
 def log_directory():
     default = "Library/Logs/sverka" if sys.platform == "darwin" else ".sverka/logs"
     path = Path(os.getenv("SVERKA_LOG_DIR") or Path.home() / default)
-    prepare_logs(path)
+    # mkdir не меняет права у уже существующего каталога, поэтому chmod отдельно.
+    for directory in (path, path / "runs"):
+        directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+        directory.chmod(0o700)
     return path
-
-
-@lru_cache(maxsize=1)
-def prepare_logs(path):
-    runs = path / "runs"
-    path.mkdir(mode=0o700, parents=True, exist_ok=True)
-    runs.mkdir(mode=0o700, exist_ok=True)
-    path.chmod(0o700)
-    runs.chmod(0o700)
-    for existing in runs.glob("*.json"):
-        existing.chmod(0o600)
-    if (path / "app.jsonl").exists():
-        (path / "app.jsonl").chmod(0o600)
 
 
 def private_opener(path, flags):
@@ -145,24 +135,19 @@ async def live_check(text, published_at):
     run_id = uuid4().hex
     directory = log_directory()
     hosts = web_hosts()
-    model = None
-    try:
-        async with httpx.AsyncClient(timeout=20, follow_redirects=False) as http:
-            model = LoggedModel(NeuralDeep(http, os.getenv("NEURALDEEP_API_KEY")), directory, run_id)
-            web = Yandex(http, os.getenv("YANDEX_API_KEY"), os.getenv("YANDEX_FOLDER_ID"), set(hosts))
-            report = await adapter.run_check(text, published_at, llm=model, web=web)
-    except Exception:
-        report = {"status": "no_response", "reason": "unexpected_error", "cards": []}
-    cards = adapter.normalize_report(report)["cards"]
+    async with httpx.AsyncClient(timeout=20, follow_redirects=False) as http:
+        model = LoggedModel(NeuralDeep(http, os.getenv("NEURALDEEP_API_KEY")), directory, run_id)
+        web = Yandex(http, os.getenv("YANDEX_API_KEY"), os.getenv("YANDEX_FOLDER_ID"), set(hosts))
+        report = await adapter.run_check(text, published_at, llm=model, web=web)
+    cards = report.get("cards", [])
     error_code = report.get("reason") or next(
         (card.get("gap") for card in cards if card.get("status") == "incomplete"), None
     )
     with open(directory / "runs" / f"{run_id}.json", "x", encoding="utf-8", opener=private_opener) as file:
         json.dump(report, file, ensure_ascii=False, indent=2)
-    calls = model.calls if model else 0
     log_event(directory, run_id, status=report.get("status"), text_length=len(text), cards=len(cards),
-              duration_ms=elapsed_ms(start), error_code=error_code, model_calls=calls)
-    return report, {"run_id": run_id, "hosts": hosts, "model_calls": calls}
+              duration_ms=elapsed_ms(start), error_code=error_code, model_calls=model.calls)
+    return report, {"run_id": run_id, "hosts": hosts, "model_calls": model.calls}
 
 
 def checks():

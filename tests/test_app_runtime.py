@@ -15,11 +15,15 @@ from fact_agent.llm import StageError
 from test_agent import Model, NEWS, branch
 
 
+def reset_runtime(case):
+    for key, value in (("current", None), ("last", None), ("runs_today", 0), ("run_day", None),
+                       ("failed_logins", []), ("blocked_until", 0)):
+        case.enterContext(patch.object(runtime, key, value))
+
+
 class RuntimeTests(unittest.TestCase):
     def setUp(self):
-        for key, value in (("current", None), ("last", None), ("runs_today", 0), ("run_day", None),
-                           ("failed_logins", []), ("blocked_until", 0)):
-            self.enterContext(patch.object(runtime, key, value))
+        reset_runtime(self)
         self.enterContext(patch.dict(os.environ, SVERKA_MAX_RUNS_PER_DAY="100"))
 
     def test_logs_and_saved_output(self):
@@ -104,3 +108,10 @@ class RuntimeTests(unittest.TestCase):
             self.assertEqual(runtime.authenticate("user", "pass"), runtime.LOGIN_BLOCKED)
             clock.return_value = 1500
             self.assertIsNone(runtime.authenticate("user", "pass"))
+
+    def test_credentials(self):
+        with patch.dict(os.environ, SVERKA_LOGIN="Егор", SVERKA_PASSWORD="ёж"):
+            self.assertTrue(runtime.credentials_match("Егор", "ёж"))
+            self.assertFalse(runtime.credentials_match("Егор", "еж"))
+        with patch.dict(os.environ, SVERKA_LOGIN="", SVERKA_PASSWORD=""):
+            self.assertFalse(runtime.credentials_match("", ""))

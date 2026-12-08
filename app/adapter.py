@@ -51,7 +51,7 @@ def validate(text):
     if not text.strip():
         return "Введите текст новости"
     if len(text) > MAX_LENGTH:
-        return f"Текст длиннее 16 000 символов: сейчас {len(text)}"
+        return f"Текст длиннее 16 000 символов, сейчас {len(text):,}".replace(",", " ")
     return None
 
 
@@ -63,43 +63,6 @@ def format_date(value, fmt="%d.%m.%Y %H:%M МСК", fallback="—"):
         return dt.astimezone(MOSCOW).strftime(fmt)
     except (ValueError, TypeError, OverflowError):
         return fallback
-
-
-def clean_fields(record, fields):
-    result = record.copy()
-    for key in fields.split():
-        if key in record and not isinstance(record[key], str):
-            value = record[key]
-            result[key] = str(value) if key == "status" and type(value) in (int, float) else ""
-    return result
-
-
-def records(value, fields):
-    if not isinstance(value, list):
-        return []
-    return [clean_fields(item, fields) for item in value if isinstance(item, dict)]
-
-
-def normalize_report(raw):
-    """Исходный JSON остаётся доступен для скачивания при ошибках в полях."""
-    if not isinstance(raw, dict):
-        raw = {"status": "no_response"}
-    report = clean_fields(raw, "status as_of reason")
-    branches = report.get("search_branches")
-    report["search_branches"] = [s for s in branches if isinstance(s, str)] if isinstance(branches, list) else []
-    report["cards"] = records(raw.get("cards"),
-                              "status kind text quote verdict confidence gap claim_id method confidence_reason")
-    for card in report["cards"]:
-        card["evidence"] = records(card.get("evidence"),
-                                   "quote url source_id stance rationale candidate_id published_at edited_at")
-        card["trace"] = records(card.get("trace"), "gap")
-        for record in card["trace"]:
-            plan = record.get("plan")
-            record["plan"] = {"yandex": records(plan.get("yandex"), "q intent")} if isinstance(plan, dict) else {}
-            record["steps"] = records(record.get("steps"), "status operation url query")
-            record["critic"] = records(record.get("critic"), "decision candidate_id reason")
-            record["discarded"] = records(record.get("discarded"), "candidate_id reason")
-    return report
 
 
 async def run_check(text, published_at, *, llm, web, runner=pipeline.run):
@@ -117,33 +80,21 @@ async def run_check(text, published_at, *, llm, web, runner=pipeline.run):
         return {"status": "no_response", "reason": "unexpected_error", "cards": []}
 
 
-def plural(count, one, few, many):
-    if 11 <= count % 100 <= 14:
-        return many
-    if count % 10 == 1:
-        return one
-    if 2 <= count % 10 <= 4:
-        return few
-    return many
-
-
 def report_label(report, text=""):
     cards = report.get("cards", [])
     status = report.get("status")
     if status in ("completed", "partial"):
-        count = len(cards)
         facts = [card for card in cards if card.get("kind") == "fact"]
-        if not count:
+        if not cards:
             return "В тексте не найдено проверяемых тезисов"
         if status == "completed" and any(card.get("status") == "incomplete" for card in cards):
             return "Часть фактов проверить не удалось"
         if not facts:
-            return f"Фактов для проверки нет. Мнений и непроверяемых фраз: {count}"
+            return f"Фактов для проверки нет. Мнений и непроверяемых фраз: {len(cards)}"
         if status == "partial":
             ready = sum(card.get("status") == "completed" for card in facts)
-            unit = plural(len(facts), "факта", "фактов", "фактов")
-            return f"Проверено частично: готово {ready} из {len(facts)} {unit}"
-        return f"Тезисов: {count}. Фактов: {len(facts)}"
+            return f"Проверено частично, готово фактов: {ready} из {len(facts)}"
+        return f"Тезисов: {len(cards)}. Фактов: {len(facts)}"
     if status == "invalid_input":
         return validate(normalize(text)) or "Агент не принял текст новости"
     if status == "incomplete":
@@ -207,14 +158,11 @@ def report_summary(report, text=""):
     counts = Counter(card_category(card) for card in cards)
     if not counts:
         return report_label(report, text)
-    parts = []
-    for key, (label, _, _) in CATEGORIES.items():
-        count = counts[key]
-        if count:
-            parts.append(f"{label.capitalize()}: {count}")
+    parts = [f"{label.capitalize()}: {counts[key]}" for key, (label, _, _) in CATEGORIES.items() if counts[key]]
+    # Прерванные карточки с цитатой против попадают в «Есть цитата против», поэтому общее число прерванных отдельно.
     interrupted = sum(card.get("status") == "incomplete" for card in cards)
     if interrupted > counts["incomplete"]:
-        parts.append(f"из них прервано: {interrupted}")
+        parts.append(f"Всего прервано: {interrupted}")
     return " · ".join(parts)
 
 
@@ -250,7 +198,7 @@ def step_label(step):
 
 
 def escape_label(value):
-    # Заголовок карточки в Streamlit интерпретируется как Markdown.
+    # Заголовок expander понимает Markdown, LaTeX и директивы Streamlit, поэтому экранируем всю пунктуацию.
     return re.sub(f"([{re.escape(string.punctuation)}])", r"\\\1", " ".join(value.splitlines()))
 
 
@@ -259,9 +207,7 @@ def news_highlights(text, cards):
     omitted = {}
     for number, card in enumerate(cards, 1):
         span = card.get("span")
-        if (not isinstance(span, (list, tuple)) or len(span) != 2 or any(type(i) is not int for i in span)
-                or not 0 <= span[0] < span[1] <= len(text) or card.get("gap") == "claim_quote_mismatch"
-                or text[span[0]:span[1]] != card.get("quote")):
+        if not span or text[span[0]:span[1]] != card.get("quote"):
             omitted[number] = "Фраза не найдена в тексте новости"
             continue
         start, end = span
