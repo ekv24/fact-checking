@@ -1,0 +1,432 @@
+{
+  "id": "H09",
+  "input_text": "В декабре 2025 года годовой рост цен составил 5,59%. Годом ранее этот показатель был ниже 6%.",
+  "published_at": "2026-01-16",
+  "source": "runs/sgr1/holdout/H09.json",
+  "model_calls": 7,
+  "hosts": ["bulletin.test", "cbr.ru", "rosstat.gov.ru"],
+  "output": {
+    "as_of": "2026-12-05T23:50:20.391101+00:00",
+    "status": "completed",
+    "cards": [
+      {
+        "claim_id": "claim_1",
+        "quote": "В декабре 2025 года годовой рост цен составил 5,59%.",
+        "text": "В декабре 2025 года годовой рост цен составил 5,59%.",
+        "kind": "fact",
+        "slots": [
+          "период: декабрь 2025 года",
+          "показатель: годовой рост цен",
+          "значение: 5,59%"
+        ],
+        "span": [
+          0,
+          52
+        ],
+        "status": "completed",
+        "verdict": "supports",
+        "confidence": "medium",
+        "confidence_reason": "direct_quote_covers_conditions",
+        "gap": null,
+        "method": "direct_evidence_v1",
+        "evidence": [
+          {
+            "candidate_id": "https://rosstat.gov.ru/storage/mediabank/3_16-01-2026.html",
+            "quote": "Индекс декабря 2025 года к декабрю 2024 года составил 105,59%, то есть годовой рост цен составил 5,59%.",
+            "stance": "supports",
+            "direct": true,
+            "covers_conditions": true,
+            "rationale": "Фрагмент дословно подтверждает значение 5,59% для показателя «годовой рост цен» за период «декабрь 2025 года» (сравнение с декабрём 2024 года). Источник — Росстат (первоисточник данных), сообщение прямое.",
+            "source_id": "rosstat.gov.ru",
+            "url": "https://rosstat.gov.ru/storage/mediabank/3_16-01-2026.html",
+            "span": [
+              109,
+              212
+            ],
+            "published_at": null,
+            "edited_at": null
+          }
+        ],
+        "trace": [
+          {
+            "round": 1,
+            "gap": null,
+            "plan": {
+              "yandex": [
+                {
+                  "q": "годовой рост цен декабрь 2025 5,59%",
+                  "intent": "Общий поиск факта о годовом росте цен в декабре 2025 года со значением 5,59%."
+                },
+                {
+                  "q": "site:rosstat.gov.ru инфляция декабрь 2025",
+                  "intent": "Поиск первичного документа Росстата с данными об инфляции за декабрь 2025 года."
+                },
+                {
+                  "q": "опровержение инфляция декабрь 2025 5,59%",
+                  "intent": "Поиск возможного опровержения или корректировки показателя инфляции 5,59% за декабрь 2025 года."
+                }
+              ]
+            },
+            "steps": [
+              {
+                "branch": "yandex",
+                "query": "годовой рост цен декабрь 2025 5,59%",
+                "operation": "search",
+                "cache": "miss",
+                "status": "ok",
+                "returned": 2,
+                "matched": [
+                  "https://rosstat.gov.ru/storage/mediabank/3_16-01-2026.html",
+                  "https://cbr.ru/press/pr/?file=24072026_133000key.htm"
+                ],
+                "hits": [
+                  {
+                    "url": "https://rosstat.gov.ru/storage/mediabank/3_16-01-2026.html",
+                    "title": "ИПЦ за декабрь 2025 года",
+                    "passages": [
+                      "Индекс декабря 2025 года к декабрю 2024 года составил 105,59%, то есть годовой рост цен составил 5,59%."
+                    ]
+                  },
+                  {
+                    "url": "https://cbr.ru/press/pr/?file=24072026_133000key.htm",
+                    "title": "Решение Банка России от 24 июля 2026 года",
+                    "passages": [
+                      "24 июля 2026 года Банк России снизил ключевую ставку на 25 базисных пунктов до 14,00% годовых."
+                    ]
+                  }
+                ]
+              },
+              {
+                "branch": "yandex",
+                "query": "site:rosstat.gov.ru инфляция декабрь 2025",
+                "operation": "search",
+                "cache": "hit",
+                "status": "ok",
+                "returned": 1,
+                "matched": [
+                  "https://rosstat.gov.ru/storage/mediabank/3_16-01-2026.html"
+                ],
+                "hits": [
+                  {
+                    "url": "https://rosstat.gov.ru/storage/mediabank/3_16-01-2026.html",
+                    "title": "ИПЦ за декабрь 2025 года",
+                    "passages": [
+                      "Индекс потребительских цен в декабре 2025 года к ноябрю 2025 года составил 100,32%."
+                    ]
+                  }
+                ]
+              },
+              {
+                "branch": "yandex",
+                "query": "опровержение инфляция декабрь 2025 5,59%",
+                "operation": "search",
+                "cache": "miss",
+                "status": "ok",
+                "returned": 2,
+                "matched": [
+                  "https://rosstat.gov.ru/storage/mediabank/3_16-01-2026.html",
+                  "https://cbr.ru/press/pr/?file=24072026_133000key.htm"
+                ],
+                "hits": [
+                  {
+                    "url": "https://rosstat.gov.ru/storage/mediabank/3_16-01-2026.html",
+                    "title": "ИПЦ за декабрь 2025 года",
+                    "passages": [
+                      "Индекс декабря 2025 года к декабрю 2024 года составил 105,59%, то есть годовой рост цен составил 5,59%."
+                    ]
+                  },
+                  {
+                    "url": "https://cbr.ru/press/pr/?file=24072026_133000key.htm",
+                    "title": "Решение Банка России от 24 июля 2026 года",
+                    "passages": [
+                      "На дату публикации регулятор прогнозировал инфляцию по итогам 2026 года в диапазоне 6,0–7,0%."
+                    ]
+                  }
+                ]
+              },
+              {
+                "branch": "yandex",
+                "operation": "read",
+                "url": "https://rosstat.gov.ru/storage/mediabank/3_16-01-2026.html",
+                "status": "ok",
+                "candidate_id": "https://rosstat.gov.ru/storage/mediabank/3_16-01-2026.html",
+                "excerpt": {
+                  "method": "snippet_exact",
+                  "snippet_matched": true,
+                  "search_passage": "Индекс декабря 2025 года к декабрю 2024 года составил 105,59%, то есть годовой рост цен составил 5,59%.",
+                  "anchor_span": [
+                    109,
+                    212
+                  ],
+                  "excerpt_span": [
+                    0,
+                    328
+                  ],
+                  "tokens_before": 46,
+                  "tokens_anchor": 41,
+                  "tokens_after": 49,
+                  "tokens_total": 136,
+                  "tokenizer": "Qwen/Qwen3.8-27B",
+                  "tokenizer_revision": "366a23fd246985933964e9d21ac63eb3a93190ab",
+                  "parser_scope": "article",
+                  "document_chars": 328
+                }
+              },
+              {
+                "branch": "yandex",
+                "operation": "read",
+                "url": "https://cbr.ru/press/pr/?file=24072026_133000key.htm",
+                "status": "ok",
+                "candidate_id": "https://cbr.ru/press/pr/?file=24072026_133000key.htm",
+                "excerpt": {
+                  "method": "snippet_exact",
+                  "snippet_matched": true,
+                  "search_passage": "24 июля 2026 года Банк России снизил ключевую ставку на 25 базисных пунктов до 14,00% годовых.",
+                  "anchor_span": [
+                    42,
+                    136
+                  ],
+                  "excerpt_span": [
+                    0,
+                    337
+                  ],
+                  "tokens_before": 17,
+                  "tokens_anchor": 36,
+                  "tokens_after": 67,
+                  "tokens_total": 120,
+                  "tokenizer": "Qwen/Qwen3.8-27B",
+                  "tokenizer_revision": "366a23fd246985933964e9d21ac63eb3a93190ab",
+                  "parser_scope": "article",
+                  "document_chars": 337
+                }
+              }
+            ],
+            "critic": [
+              {
+                "candidate_id": "https://rosstat.gov.ru/storage/mediabank/3_16-01-2026.html",
+                "decision": "keep",
+                "reason": "Документ содержит прямое подтверждение значения годового роста цен в 5,59% за декабрь 2025 года."
+              },
+              {
+                "candidate_id": "https://cbr.ru/press/pr/?file=24072026_133000key.htm",
+                "decision": "reject",
+                "reason": "Материал описывает решение по ключевой ставке в июле 2026 года, что является другим событием и периодом."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "claim_id": "claim_2",
+        "quote": "Годом ранее этот показатель был ниже 6%.",
+        "text": "В декабре 2024 года годовой рост цен был ниже 6%.",
+        "kind": "fact",
+        "slots": [
+          "период: декабрь 2024 года",
+          "показатель: годовой рост цен",
+          "условие: значение < 6%"
+        ],
+        "span": [
+          53,
+          93
+        ],
+        "status": "completed",
+        "verdict": "refutes",
+        "confidence": "medium",
+        "confidence_reason": "direct_quote_covers_conditions",
+        "gap": null,
+        "method": "direct_evidence_v1",
+        "evidence": [
+          {
+            "candidate_id": "https://rosstat.gov.ru/storage/mediabank/3_16-01-2026.html",
+            "quote": "Индекс декабря 2024 года к декабрю 2023 года составил 109,52%, то есть годовой рост цен за 2024 год составил 9,52%.",
+            "stance": "refutes",
+            "direct": true,
+            "covers_conditions": true,
+            "rationale": "Утверждение гласит, что в декабре 2024 года годовой рост цен был ниже 6%. Документ D1 указывает, что годовой рост цен за 2024 год (декабрь 2024 к декабрю 2023) составил 9,52%. Поскольку 9,52% > 6%, данные документа опровергают утверждение.",
+            "source_id": "rosstat.gov.ru",
+            "url": "https://rosstat.gov.ru/storage/mediabank/3_16-01-2026.html",
+            "span": [
+              213,
+              328
+            ],
+            "published_at": null,
+            "edited_at": null
+          }
+        ],
+        "trace": [
+          {
+            "round": 1,
+            "gap": null,
+            "plan": {
+              "yandex": [
+                {
+                  "q": "годовой рост цен декабрь 2024 ниже 6%",
+                  "intent": "Общий поиск факта о значении инфляции в декабре 2024 года"
+                },
+                {
+                  "q": "site:rosstat.gov.ru инфляция декабрь 2024",
+                  "intent": "Поиск первичного документа Росстата с данными за декабрь 2024"
+                },
+                {
+                  "q": "опровержение инфляция декабрь 2024 выше 6%",
+                  "intent": "Поиск возможного опровержения или альтернативных данных"
+                }
+              ]
+            },
+            "steps": [
+              {
+                "branch": "yandex",
+                "query": "годовой рост цен декабрь 2024 ниже 6%",
+                "operation": "search",
+                "cache": "miss",
+                "status": "ok",
+                "returned": 2,
+                "matched": [
+                  "https://rosstat.gov.ru/storage/mediabank/3_16-01-2026.html",
+                  "https://cbr.ru/press/pr/?file=24072026_133000key.htm"
+                ],
+                "hits": [
+                  {
+                    "url": "https://rosstat.gov.ru/storage/mediabank/3_16-01-2026.html",
+                    "title": "ИПЦ за декабрь 2025 года",
+                    "passages": [
+                      "Индекс декабря 2025 года к декабрю 2024 года составил 105,59%, то есть годовой рост цен составил 5,59%."
+                    ]
+                  },
+                  {
+                    "url": "https://cbr.ru/press/pr/?file=24072026_133000key.htm",
+                    "title": "Решение Банка России от 24 июля 2026 года",
+                    "passages": [
+                      "24 июля 2026 года Банк России снизил ключевую ставку на 25 базисных пунктов до 14,00% годовых."
+                    ]
+                  }
+                ]
+              },
+              {
+                "branch": "yandex",
+                "query": "site:rosstat.gov.ru инфляция декабрь 2024",
+                "operation": "search",
+                "cache": "miss",
+                "status": "ok",
+                "returned": 1,
+                "matched": [
+                  "https://rosstat.gov.ru/storage/mediabank/3_16-01-2026.html"
+                ],
+                "hits": [
+                  {
+                    "url": "https://rosstat.gov.ru/storage/mediabank/3_16-01-2026.html",
+                    "title": "ИПЦ за декабрь 2025 года",
+                    "passages": [
+                      "Индекс декабря 2025 года к декабрю 2024 года составил 105,59%, то есть годовой рост цен составил 5,59%."
+                    ]
+                  }
+                ]
+              },
+              {
+                "branch": "yandex",
+                "query": "опровержение инфляция декабрь 2024 выше 6%",
+                "operation": "search",
+                "cache": "miss",
+                "status": "ok",
+                "returned": 2,
+                "matched": [
+                  "https://rosstat.gov.ru/storage/mediabank/3_16-01-2026.html",
+                  "https://cbr.ru/press/pr/?file=24072026_133000key.htm"
+                ],
+                "hits": [
+                  {
+                    "url": "https://rosstat.gov.ru/storage/mediabank/3_16-01-2026.html",
+                    "title": "ИПЦ за декабрь 2025 года",
+                    "passages": [
+                      "Индекс декабря 2025 года к декабрю 2024 года составил 105,59%, то есть годовой рост цен составил 5,59%."
+                    ]
+                  },
+                  {
+                    "url": "https://cbr.ru/press/pr/?file=24072026_133000key.htm",
+                    "title": "Решение Банка России от 24 июля 2026 года",
+                    "passages": [
+                      "На дату публикации регулятор прогнозировал инфляцию по итогам 2026 года в диапазоне 6,0–7,0%."
+                    ]
+                  }
+                ]
+              },
+              {
+                "branch": "yandex",
+                "operation": "read",
+                "url": "https://rosstat.gov.ru/storage/mediabank/3_16-01-2026.html",
+                "status": "ok",
+                "candidate_id": "https://rosstat.gov.ru/storage/mediabank/3_16-01-2026.html",
+                "excerpt": {
+                  "method": "snippet_exact",
+                  "snippet_matched": true,
+                  "search_passage": "Индекс декабря 2025 года к декабрю 2024 года составил 105,59%, то есть годовой рост цен составил 5,59%.",
+                  "anchor_span": [
+                    109,
+                    212
+                  ],
+                  "excerpt_span": [
+                    0,
+                    328
+                  ],
+                  "tokens_before": 46,
+                  "tokens_anchor": 41,
+                  "tokens_after": 49,
+                  "tokens_total": 136,
+                  "tokenizer": "Qwen/Qwen3.8-27B",
+                  "tokenizer_revision": "366a23fd246985933964e9d21ac63eb3a93190ab",
+                  "parser_scope": "article",
+                  "document_chars": 328
+                }
+              },
+              {
+                "branch": "yandex",
+                "operation": "read",
+                "url": "https://cbr.ru/press/pr/?file=24072026_133000key.htm",
+                "status": "ok",
+                "candidate_id": "https://cbr.ru/press/pr/?file=24072026_133000key.htm",
+                "excerpt": {
+                  "method": "snippet_exact",
+                  "snippet_matched": true,
+                  "search_passage": "На дату публикации регулятор прогнозировал инфляцию по итогам 2026 года в диапазоне 6,0–7,0%.",
+                  "anchor_span": [
+                    183,
+                    276
+                  ],
+                  "excerpt_span": [
+                    0,
+                    337
+                  ],
+                  "tokens_before": 70,
+                  "tokens_anchor": 29,
+                  "tokens_after": 21,
+                  "tokens_total": 120,
+                  "tokenizer": "Qwen/Qwen3.8-27B",
+                  "tokenizer_revision": "366a23fd246985933964e9d21ac63eb3a93190ab",
+                  "parser_scope": "article",
+                  "document_chars": 337
+                }
+              }
+            ],
+            "critic": [
+              {
+                "candidate_id": "https://rosstat.gov.ru/storage/mediabank/3_16-01-2026.html",
+                "decision": "keep",
+                "reason": "Документ содержит данные Росстата о годовом росте цен за декабрь 2024 года (9,52%), что позволяет проверить утверждение о значении ниже 6%."
+              },
+              {
+                "candidate_id": "https://cbr.ru/press/pr/?file=24072026_133000key.htm",
+                "decision": "reject",
+                "reason": "Документ описывает решение по ключевой ставке в июле 2026 года, что является другим событием и периодом."
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "max_rounds": 3,
+    "search_branches": [
+      "yandex"
+    ]
+  }
+}

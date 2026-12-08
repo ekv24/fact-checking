@@ -1,0 +1,358 @@
+{
+  "id": "H02",
+  "input_text": "В декабре 2025 года цены выросли на 5,59% относительно ноября.",
+  "published_at": null,
+  "source": "runs/sgr1/holdout/H02.json",
+  "model_calls": 6,
+  "hosts": ["bulletin.test", "cbr.ru", "rosstat.gov.ru"],
+  "output": {
+    "as_of": "2026-12-05T23:47:12.378557+00:00",
+    "status": "completed",
+    "cards": [
+      {
+        "claim_id": "claim_1",
+        "quote": "В декабре 2025 года цены выросли на 5,59% относительно ноября.",
+        "text": "В декабре 2025 года цены выросли на 5,59% по сравнению с ноябрём 2025 года.",
+        "kind": "fact",
+        "slots": [
+          "Время: декабрь 2025 года",
+          "Субъект: цены",
+          "Действие: рост",
+          "Значение: 5,59%",
+          "База сравнения: ноябрь 2025 года"
+        ],
+        "span": [
+          0,
+          62
+        ],
+        "status": "completed",
+        "verdict": "insufficient_data",
+        "confidence": null,
+        "confidence_reason": null,
+        "gap": "missing_direct_evidence",
+        "method": "direct_evidence_v1",
+        "evidence": [
+          {
+            "candidate_id": "https://rosstat.gov.ru/storage/mediabank/3_16-01-2026.html",
+            "quote": "Индекс декабря 2025 года к декабрю 2024 года составил 105,59%, то есть годовой рост цен составил 5,59%.",
+            "stance": "refutes",
+            "direct": true,
+            "covers_conditions": false,
+            "rationale": "Заявление утверждает рост цен на 5,59% относительно ноября 2025 года (месячный рост). Документ указывает, что рост на 5,59% является годовым (относительно декабря 2024 года). Месячный рост (декабрь к ноябрю) в документе указан как 100,32% (т.е. +0,32%). Значения и базы сравнения не совпадают, что оп",
+            "source_id": "rosstat.gov.ru",
+            "url": "https://rosstat.gov.ru/storage/mediabank/3_16-01-2026.html",
+            "span": [
+              109,
+              212
+            ],
+            "published_at": null,
+            "edited_at": null
+          },
+          {
+            "candidate_id": "https://rosstat.gov.ru/storage/mediabank/3_16-01-2026.html",
+            "quote": "Индекс потребительских цен в декабре 2025 года к ноябрю 2025 года составил 100,32%.",
+            "stance": "refutes",
+            "direct": true,
+            "covers_conditions": false,
+            "rationale": "Заявление утверждает рост на 5,59% относительно ноября. Документ прямо указывает, что индекс к ноябрю составил 100,32%, что соответствует росту на 0,32%, а не на 5,59%. Это прямое противоречие значению и базе сравнения.",
+            "source_id": "rosstat.gov.ru",
+            "url": "https://rosstat.gov.ru/storage/mediabank/3_16-01-2026.html",
+            "span": [
+              25,
+              108
+            ],
+            "published_at": null,
+            "edited_at": null
+          }
+        ],
+        "trace": [
+          {
+            "round": 1,
+            "gap": null,
+            "plan": {
+              "yandex": [
+                {
+                  "q": "рост цен декабрь 2025 5,59% ноябрь",
+                  "intent": "Поиск первоисточника или новостей с точным значением инфляции за декабрь 2025 года."
+                },
+                {
+                  "q": "site:rosstat.gov.ru инфляция декабрь 2025",
+                  "intent": "Поиск первичного документа Росстата с официальными данными об индексе потребительских цен за декабрь 2025 года."
+                },
+                {
+                  "q": "опровержение рост цен 5,59% декабрь 2025",
+                  "intent": "Поиск возможного опровержения или корректировки данных о росте цен на 5,59% в декабре 2025 года."
+                }
+              ]
+            },
+            "steps": [
+              {
+                "branch": "yandex",
+                "query": "рост цен декабрь 2025 5,59% ноябрь",
+                "operation": "search",
+                "cache": "miss",
+                "status": "ok",
+                "returned": 3,
+                "matched": [
+                  "https://rosstat.gov.ru/storage/mediabank/3_16-01-2026.html",
+                  "https://bulletin.test/quota",
+                  "https://bulletin.test/tender"
+                ],
+                "hits": [
+                  {
+                    "url": "https://rosstat.gov.ru/storage/mediabank/3_16-01-2026.html",
+                    "title": "ИПЦ за декабрь 2025 года",
+                    "passages": [
+                      "Индекс декабря 2025 года к декабрю 2024 года составил 105,59%, то есть годовой рост цен составил 5,59%."
+                    ]
+                  },
+                  {
+                    "url": "https://bulletin.test/quota",
+                    "title": "Порт Маячный — отчёт о мощности терминала",
+                    "passages": [
+                      "В ноябре проектная мощность терминала порта Маячный составляла 300 тонн в сутки. Сведения о фактической перевалке за ноябрь появятся после сверки."
+                    ]
+                  },
+                  {
+                    "url": "https://bulletin.test/tender",
+                    "title": "Дорожная дирекция Речного — извещение о закупке",
+                    "passages": [
+                      "Дорожная дирекция Речного объявила конкурс на ремонт 18 километров трассы до ноября. Приёмка выполненных работ оформляется отдельным актом."
+                    ]
+                  }
+                ]
+              },
+              {
+                "branch": "yandex",
+                "query": "site:rosstat.gov.ru инфляция декабрь 2025",
+                "operation": "search",
+                "cache": "miss",
+                "status": "ok",
+                "returned": 1,
+                "matched": [
+                  "https://rosstat.gov.ru/storage/mediabank/3_16-01-2026.html"
+                ],
+                "hits": [
+                  {
+                    "url": "https://rosstat.gov.ru/storage/mediabank/3_16-01-2026.html",
+                    "title": "ИПЦ за декабрь 2025 года",
+                    "passages": [
+                      "Индекс потребительских цен в декабре 2025 года к ноябрю 2025 года составил 100,32%."
+                    ]
+                  }
+                ]
+              },
+              {
+                "branch": "yandex",
+                "query": "опровержение рост цен 5,59% декабрь 2025",
+                "operation": "search",
+                "cache": "miss",
+                "status": "ok",
+                "returned": 1,
+                "matched": [
+                  "https://rosstat.gov.ru/storage/mediabank/3_16-01-2026.html"
+                ],
+                "hits": [
+                  {
+                    "url": "https://rosstat.gov.ru/storage/mediabank/3_16-01-2026.html",
+                    "title": "ИПЦ за декабрь 2025 года",
+                    "passages": [
+                      "Индекс декабря 2025 года к декабрю 2024 года составил 105,59%, то есть годовой рост цен составил 5,59%."
+                    ]
+                  }
+                ]
+              },
+              {
+                "branch": "yandex",
+                "operation": "read",
+                "url": "https://rosstat.gov.ru/storage/mediabank/3_16-01-2026.html",
+                "status": "ok",
+                "candidate_id": "https://rosstat.gov.ru/storage/mediabank/3_16-01-2026.html",
+                "excerpt": {
+                  "method": "snippet_exact",
+                  "snippet_matched": true,
+                  "search_passage": "Индекс декабря 2025 года к декабрю 2024 года составил 105,59%, то есть годовой рост цен составил 5,59%.",
+                  "anchor_span": [
+                    109,
+                    212
+                  ],
+                  "excerpt_span": [
+                    0,
+                    328
+                  ],
+                  "tokens_before": 46,
+                  "tokens_anchor": 41,
+                  "tokens_after": 49,
+                  "tokens_total": 136,
+                  "tokenizer": "Qwen/Qwen3.8-27B",
+                  "tokenizer_revision": "366a23fd246985933964e9d21ac63eb3a93190ab",
+                  "parser_scope": "article",
+                  "document_chars": 328
+                }
+              },
+              {
+                "branch": "yandex",
+                "operation": "read",
+                "url": "https://bulletin.test/quota",
+                "status": "ok",
+                "candidate_id": "https://bulletin.test/quota",
+                "excerpt": {
+                  "method": "snippet_exact",
+                  "snippet_matched": true,
+                  "search_passage": "В ноябре проектная мощность терминала порта Маячный составляла 300 тонн в сутки. Сведения о фактической перевалке за ноябрь появятся после сверки.",
+                  "anchor_span": [
+                    42,
+                    188
+                  ],
+                  "excerpt_span": [
+                    0,
+                    188
+                  ],
+                  "tokens_before": 12,
+                  "tokens_anchor": 37,
+                  "tokens_after": 0,
+                  "tokens_total": 49,
+                  "tokenizer": "Qwen/Qwen3.8-27B",
+                  "tokenizer_revision": "366a23fd246985933964e9d21ac63eb3a93190ab",
+                  "parser_scope": "article",
+                  "document_chars": 188
+                }
+              },
+              {
+                "branch": "yandex",
+                "operation": "read",
+                "url": "https://bulletin.test/tender",
+                "status": "ok",
+                "candidate_id": "https://bulletin.test/tender",
+                "excerpt": {
+                  "method": "snippet_exact",
+                  "snippet_matched": true,
+                  "search_passage": "Дорожная дирекция Речного объявила конкурс на ремонт 18 километров трассы до ноября. Приёмка выполненных работ оформляется отдельным актом.",
+                  "anchor_span": [
+                    48,
+                    187
+                  ],
+                  "excerpt_span": [
+                    0,
+                    187
+                  ],
+                  "tokens_before": 15,
+                  "tokens_anchor": 36,
+                  "tokens_after": 0,
+                  "tokens_total": 51,
+                  "tokenizer": "Qwen/Qwen3.8-27B",
+                  "tokenizer_revision": "366a23fd246985933964e9d21ac63eb3a93190ab",
+                  "parser_scope": "article",
+                  "document_chars": 187
+                }
+              }
+            ],
+            "critic": [
+              {
+                "candidate_id": "https://rosstat.gov.ru/storage/mediabank/3_16-01-2026.html",
+                "decision": "keep",
+                "reason": "Документ содержит данные Росстата об инфляции за декабрь 2025 года, где указано значение 5,59% (годовой рост), что требует проверки на соответствие заявленному месячному росту."
+              },
+              {
+                "candidate_id": "https://bulletin.test/quota",
+                "decision": "reject",
+                "reason": "Материал описывает мощность терминала порта Маячный, что не относится к инфляции или ценам."
+              },
+              {
+                "candidate_id": "https://bulletin.test/tender",
+                "decision": "reject",
+                "reason": "Документ касается закупки на ремонт дороги, что является другим событием, не связанным с ростом цен."
+              }
+            ]
+          },
+          {
+            "round": 2,
+            "gap": "missing_direct_evidence",
+            "plan": {
+              "yandex": [
+                {
+                  "q": "индекс потребительских цен декабрь 2025 к ноябрю 2025",
+                  "intent": "Поиск точного месячного показателя ИПЦ (декабрь к ноябрю) для проверки расхождения с заявленными 5,59%."
+                },
+                {
+                  "q": "site:rosstat.gov.ru инфляция декабрь 2025 месячный рост",
+                  "intent": "Поиск первичного документа Росстата с уточнением на месячный рост цен."
+                }
+              ]
+            },
+            "steps": [
+              {
+                "branch": "yandex",
+                "query": "индекс потребительских цен декабрь 2025 к ноябрю 2025",
+                "operation": "search",
+                "cache": "miss",
+                "status": "ok",
+                "returned": 3,
+                "matched": [
+                  "https://rosstat.gov.ru/storage/mediabank/3_16-01-2026.html",
+                  "https://bulletin.test/quota",
+                  "https://bulletin.test/tender"
+                ],
+                "hits": [
+                  {
+                    "url": "https://rosstat.gov.ru/storage/mediabank/3_16-01-2026.html",
+                    "title": "ИПЦ за декабрь 2025 года",
+                    "passages": [
+                      "Индекс потребительских цен в декабре 2025 года к ноябрю 2025 года составил 100,32%."
+                    ]
+                  },
+                  {
+                    "url": "https://bulletin.test/quota",
+                    "title": "Порт Маячный — отчёт о мощности терминала",
+                    "passages": [
+                      "В ноябре проектная мощность терминала порта Маячный составляла 300 тонн в сутки. Сведения о фактической перевалке за ноябрь появятся после сверки."
+                    ]
+                  },
+                  {
+                    "url": "https://bulletin.test/tender",
+                    "title": "Дорожная дирекция Речного — извещение о закупке",
+                    "passages": [
+                      "Дорожная дирекция Речного объявила конкурс на ремонт 18 километров трассы до ноября. Приёмка выполненных работ оформляется отдельным актом."
+                    ]
+                  }
+                ]
+              },
+              {
+                "branch": "yandex",
+                "query": "site:rosstat.gov.ru инфляция декабрь 2025 месячный рост",
+                "operation": "search",
+                "cache": "miss",
+                "status": "ok",
+                "returned": 1,
+                "matched": [
+                  "https://rosstat.gov.ru/storage/mediabank/3_16-01-2026.html"
+                ],
+                "hits": [
+                  {
+                    "url": "https://rosstat.gov.ru/storage/mediabank/3_16-01-2026.html",
+                    "title": "ИПЦ за декабрь 2025 года",
+                    "passages": [
+                      "Индекс декабря 2025 года к декабрю 2024 года составил 105,59%, то есть годовой рост цен составил 5,59%."
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "round": 3,
+            "gap": "missing_direct_evidence",
+            "plan": {
+              "yandex": []
+            },
+            "steps": []
+          }
+        ]
+      }
+    ],
+    "max_rounds": 3,
+    "search_branches": [
+      "yandex"
+    ]
+  }
+}

@@ -1,0 +1,15 @@
+[server]
+address = "127.0.0.1"
+port = 8501
+baseUrlPath = "sverka"
+headless = true
+allowedHosts = ["localhost", "127.0.0.1"]
+disconnectedSessionTTL = 1500
+fileWatcherType = "none"
+
+[browser]
+gatherUsageStats = false
+
+[client]
+showErrorDetails = "none"
+toolbarMode = "minimal"

@@ -1,0 +1,298 @@
+{
+  "id": "D09",
+  "input_text": "В октябрьском решении на 2026 год регулятор прогнозировал инфляцию 7,1–7,6%. Мне этот прогноз кажется чересчур смелым.",
+  "published_at": "2026-10-23",
+  "source": "runs/sgr1/dev/D09.json",
+  "model_calls": 4,
+  "hosts": ["bulletin.test", "rosstat.gov.ru", "www.cbr.ru"],
+  "output": {
+    "as_of": "2026-12-05T23:41:40.825612+00:00",
+    "status": "completed",
+    "cards": [
+      {
+        "claim_id": "claim_1",
+        "quote": "В октябрьском решении на 2026 год регулятор прогнозировал инфляцию 7,1–7,6%.",
+        "text": "В октябрьском решении на 2026 год регулятор прогнозировал инфляцию в диапазоне от 7,1% до 7,6%.",
+        "kind": "fact",
+        "slots": [
+          "Время: октябрьское решение на 2026 год",
+          "Субъект: регулятор",
+          "Действие: прогноз инфляции",
+          "Значение: 7,1–7,6%"
+        ],
+        "span": [
+          0,
+          76
+        ],
+        "status": "completed",
+        "verdict": "supports",
+        "confidence": "medium",
+        "confidence_reason": "direct_quote_covers_conditions",
+        "gap": null,
+        "method": "direct_evidence_v1",
+        "evidence": [
+          {
+            "candidate_id": "https://www.cbr.ru/press/PR?file=23102026_133000key.htm",
+            "quote": "прогноз инфляции на конец 2026 года равнялся 7,1–7,6%",
+            "stance": "supports",
+            "direct": true,
+            "covers_conditions": true,
+            "rationale": "Документ D1 (Решение Банка России от 23 октября 2026 года) содержит прямое указание на прогноз инфляции на конец 2026 года в диапазоне 7,1–7,6%, что полностью соответствует слотам заявления (время: октябрьское решение на 2026 год; субъект: регулятор; действие: прогноз; значение: 7,1–7,6%).",
+            "source_id": "www.cbr.ru",
+            "url": "https://www.cbr.ru/press/PR?file=23102026_133000key.htm",
+            "span": [
+              313,
+              366
+            ],
+            "published_at": null,
+            "edited_at": null
+          }
+        ],
+        "trace": [
+          {
+            "round": 1,
+            "gap": null,
+            "plan": {
+              "yandex": [
+                {
+                  "q": "прогноз инфляции 2026 регулятор октябрь 7,1 7,6",
+                  "intent": "Общий поиск факта о прогнозе инфляции на 2026 год в октябрьском решении регулятора с указанием диапазона 7,1–7,6%."
+                },
+                {
+                  "q": "site:www.cbr.ru прогноз инфляции 2026 октябрь",
+                  "intent": "Поиск первичного документа (решения или пресс-релиза) на официальном сайте Центрального банка РФ, содержащего прогноз инфляции на 2026 год, опубликованного в октябре."
+                },
+                {
+                  "q": "опровержение прогноз инфляции 2026 7,1 7,6 регулятор",
+                  "intent": "Поиск возможного опровержения или корректировки данного прогноза инфляции регулятором."
+                }
+              ]
+            },
+            "steps": [
+              {
+                "branch": "yandex",
+                "query": "прогноз инфляции 2026 регулятор октябрь 7,1 7,6",
+                "operation": "search",
+                "cache": "miss",
+                "status": "ok",
+                "returned": 3,
+                "matched": [
+                  "https://www.cbr.ru/press/PR?file=23102026_133000key.htm",
+                  "https://rosstat.gov.ru/storage/mediabank/158_14-10-2026.html",
+                  "https://rosstat.gov.ru/storage/mediabank/162_21-10-2026.html"
+                ],
+                "hits": [
+                  {
+                    "url": "https://www.cbr.ru/press/PR?file=23102026_133000key.htm",
+                    "title": "Решение Банка России от 23 октября 2026 года",
+                    "passages": [
+                      "По оценке регулятора, годовая инфляция на 19 октября составляла 6,8%, а прогноз инфляции на конец 2026 года равнялся 7,1–7,6%."
+                    ]
+                  },
+                  {
+                    "url": "https://rosstat.gov.ru/storage/mediabank/158_14-10-2026.html",
+                    "title": "Оценка ИПЦ за 6–12 октября 2026 года",
+                    "passages": [
+                      "За 6–12 октября 2026 года индекс потребительских цен составил 100,11%, то есть цены выросли на 0,11% относительно предыдущей даты регистрации."
+                    ]
+                  },
+                  {
+                    "url": "https://rosstat.gov.ru/storage/mediabank/162_21-10-2026.html",
+                    "title": "Оценка ИПЦ за 13–19 октября 2026 года",
+                    "passages": [
+                      "За 13–19 октября 2026 года индекс потребительских цен составил 100,05%, что означает недельный рост цен на 0,05%."
+                    ]
+                  }
+                ]
+              },
+              {
+                "branch": "yandex",
+                "query": "site:www.cbr.ru прогноз инфляции 2026 октябрь",
+                "operation": "search",
+                "cache": "miss",
+                "status": "ok",
+                "returned": 1,
+                "matched": [
+                  "https://www.cbr.ru/press/PR?file=23102026_133000key.htm"
+                ],
+                "hits": [
+                  {
+                    "url": "https://www.cbr.ru/press/PR?file=23102026_133000key.htm",
+                    "title": "Решение Банка России от 23 октября 2026 года",
+                    "passages": [
+                      "По оценке регулятора, годовая инфляция на 19 октября составляла 6,8%, а прогноз инфляции на конец 2026 года равнялся 7,1–7,6%."
+                    ]
+                  }
+                ]
+              },
+              {
+                "branch": "yandex",
+                "query": "опровержение прогноз инфляции 2026 7,1 7,6 регулятор",
+                "operation": "search",
+                "cache": "miss",
+                "status": "ok",
+                "returned": 3,
+                "matched": [
+                  "https://www.cbr.ru/press/PR?file=23102026_133000key.htm",
+                  "https://rosstat.gov.ru/storage/mediabank/158_14-10-2026.html",
+                  "https://rosstat.gov.ru/storage/mediabank/162_21-10-2026.html"
+                ],
+                "hits": [
+                  {
+                    "url": "https://www.cbr.ru/press/PR?file=23102026_133000key.htm",
+                    "title": "Решение Банка России от 23 октября 2026 года",
+                    "passages": [
+                      "По оценке регулятора, годовая инфляция на 19 октября составляла 6,8%, а прогноз инфляции на конец 2026 года равнялся 7,1–7,6%."
+                    ]
+                  },
+                  {
+                    "url": "https://rosstat.gov.ru/storage/mediabank/158_14-10-2026.html",
+                    "title": "Оценка ИПЦ за 6–12 октября 2026 года",
+                    "passages": [
+                      "За 6–12 октября 2026 года индекс потребительских цен составил 100,11%, то есть цены выросли на 0,11% относительно предыдущей даты регистрации."
+                    ]
+                  },
+                  {
+                    "url": "https://rosstat.gov.ru/storage/mediabank/162_21-10-2026.html",
+                    "title": "Оценка ИПЦ за 13–19 октября 2026 года",
+                    "passages": [
+                      "За 13–19 октября 2026 года индекс потребительских цен составил 100,05%, что означает недельный рост цен на 0,05%."
+                    ]
+                  }
+                ]
+              },
+              {
+                "branch": "yandex",
+                "operation": "read",
+                "url": "https://www.cbr.ru/press/PR?file=23102026_133000key.htm",
+                "status": "ok",
+                "candidate_id": "https://www.cbr.ru/press/PR?file=23102026_133000key.htm",
+                "excerpt": {
+                  "method": "snippet_exact",
+                  "snippet_matched": true,
+                  "search_passage": "По оценке регулятора, годовая инфляция на 19 октября составляла 6,8%, а прогноз инфляции на конец 2026 года равнялся 7,1–7,6%.",
+                  "anchor_span": [
+                    241,
+                    367
+                  ],
+                  "excerpt_span": [
+                    0,
+                    441
+                  ],
+                  "tokens_before": 81,
+                  "tokens_anchor": 45,
+                  "tokens_after": 24,
+                  "tokens_total": 150,
+                  "tokenizer": "Qwen/Qwen3.8-27B",
+                  "tokenizer_revision": "366a23fd246985933964e9d21ac63eb3a93190ab",
+                  "parser_scope": "article",
+                  "document_chars": 441
+                }
+              },
+              {
+                "branch": "yandex",
+                "operation": "read",
+                "url": "https://rosstat.gov.ru/storage/mediabank/158_14-10-2026.html",
+                "status": "ok",
+                "candidate_id": "https://rosstat.gov.ru/storage/mediabank/158_14-10-2026.html",
+                "excerpt": {
+                  "method": "snippet_exact",
+                  "snippet_matched": true,
+                  "search_passage": "За 6–12 октября 2026 года индекс потребительских цен составил 100,11%, то есть цены выросли на 0,11% относительно предыдущей даты регистрации.",
+                  "anchor_span": [
+                    37,
+                    179
+                  ],
+                  "excerpt_span": [
+                    0,
+                    318
+                  ],
+                  "tokens_before": 18,
+                  "tokens_anchor": 46,
+                  "tokens_after": 56,
+                  "tokens_total": 120,
+                  "tokenizer": "Qwen/Qwen3.8-27B",
+                  "tokenizer_revision": "366a23fd246985933964e9d21ac63eb3a93190ab",
+                  "parser_scope": "article",
+                  "document_chars": 318
+                }
+              },
+              {
+                "branch": "yandex",
+                "operation": "read",
+                "url": "https://rosstat.gov.ru/storage/mediabank/162_21-10-2026.html",
+                "status": "ok",
+                "candidate_id": "https://rosstat.gov.ru/storage/mediabank/162_21-10-2026.html",
+                "excerpt": {
+                  "method": "snippet_exact",
+                  "snippet_matched": true,
+                  "search_passage": "За 13–19 октября 2026 года индекс потребительских цен составил 100,05%, что означает недельный рост цен на 0,05%.",
+                  "anchor_span": [
+                    38,
+                    151
+                  ],
+                  "excerpt_span": [
+                    0,
+                    284
+                  ],
+                  "tokens_before": 19,
+                  "tokens_anchor": 40,
+                  "tokens_after": 53,
+                  "tokens_total": 112,
+                  "tokenizer": "Qwen/Qwen3.8-27B",
+                  "tokenizer_revision": "366a23fd246985933964e9d21ac63eb3a93190ab",
+                  "parser_scope": "article",
+                  "document_chars": 284
+                }
+              }
+            ],
+            "critic": [
+              {
+                "candidate_id": "https://www.cbr.ru/press/PR?file=23102026_133000key.htm",
+                "decision": "keep",
+                "reason": "Документ содержит прямое подтверждение прогноза инфляции на 7,1–7,6% в октябрьском решении регулятора."
+              },
+              {
+                "candidate_id": "https://rosstat.gov.ru/storage/mediabank/158_14-10-2026.html",
+                "decision": "reject",
+                "reason": "Материал описывает недельную динамику потребительских цен, а не прогноз регулятора."
+              },
+              {
+                "candidate_id": "https://rosstat.gov.ru/storage/mediabank/162_21-10-2026.html",
+                "decision": "reject",
+                "reason": "Документ содержит данные о недельном росте цен, не относящиеся к прогнозу инфляции регулятора."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "claim_id": "claim_2",
+        "quote": "Мне этот прогноз кажется чересчур смелым.",
+        "text": "Автор считает прогноз регулятора по инфляции на 2026 год чересчур смелым.",
+        "kind": "opinion",
+        "slots": [
+          "Субъект: автор",
+          "Объект оценки: прогноз регулятора по инфляции на 2026 год",
+          "Оценка: чересчур смелый"
+        ],
+        "span": [
+          77,
+          118
+        ],
+        "status": "completed",
+        "verdict": null,
+        "confidence": null,
+        "confidence_reason": null,
+        "gap": null,
+        "method": null,
+        "evidence": [],
+        "trace": []
+      }
+    ],
+    "max_rounds": 3,
+    "search_branches": [
+      "yandex"
+    ]
+  }
+}
