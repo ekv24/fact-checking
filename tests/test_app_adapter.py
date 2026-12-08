@@ -1,5 +1,8 @@
 import asyncio
+from html.parser import HTMLParser
 import json
+import random
+import re
 import time
 from pathlib import Path
 import unittest
@@ -47,28 +50,90 @@ class AdapterTests(unittest.TestCase):
 
     def test_card_states_and_expanders(self):
         cases = [
-            ({"verdict": "supports"}, "Подтверждается", False),
-            ({"verdict": "refutes"}, "Опровергается", True),
-            ({"kind": "opinion"}, "Мнение — не проверялось", False),
-            ({"kind": "unverifiable"}, "Непроверяемая фраза", False),
-            ({"verdict": "insufficient_data", "gap": "conflicting_evidence"},
-             "Недостаточно данных: источники расходятся", True),
-            ({"verdict": "insufficient_data", "gap": "missing_direct_evidence"},
-             "Недостаточно данных: нет цитаты, покрывающей все условия тезиса", True),
-            ({"verdict": "insufficient_data", "gap": "no_readable_candidates"},
-             "Недостаточно данных: новых материалов не нашлось, подходящих цитат нет", True),
-            ({"status": "incomplete", "gap": "pages_unavailable"},
-             "Не удалось прочитать найденные страницы", True),
-            ({"status": "incomplete", "gap": "incomplete_search"}, "Поиск выполнен не полностью", True),
-            ({"status": "incomplete", "gap": "claim_quote_mismatch", "kind": "opinion"},
-             "Агент не смог сопоставить тезис с текстом", True),
-            ({"status": "incomplete", "gap": "unknown"}, "Техническая ошибка", True),
-            ({}, "Неизвестный результат", False),
+            ({"verdict": "supports"}, "supports", "Подтверждается", False),
+            ({"verdict": "refutes"}, "refutes", "Опровергается", True),
+            ({"kind": "opinion"}, "unchecked", "Мнение — не проверялось", False),
+            ({"kind": "unverifiable"}, "unchecked", "Непроверяемая фраза", False),
+            ({"verdict": "insufficient_data"}, "insufficient_data", "Не хватило данных", True),
+            ({"status": "incomplete", "kind": "opinion"}, "incomplete", "Проверка прервалась", True),
+            ({"status": "incomplete", "verdict": "supports", "gap": "future_gap"},
+             "incomplete", "Проверка прервалась", True),
+            ({}, "unknown", "Неизвестный результат", False),
         ]
-        for card, label, expanded in cases:
+        for card, category, label, expanded in cases:
             with self.subTest(card=card):
+                self.assertEqual(adapter.card_category(card), category)
                 self.assertEqual(adapter.card_label(card), label)
                 self.assertEqual(adapter.expanded(card), expanded)
+                with_refutes = card | {"evidence": [{"stance": "context"}, {"stance": "refutes"}]}
+                suffix = ", но есть цитата против" if category in ("incomplete", "insufficient_data") else ""
+                self.assertEqual(adapter.card_label(with_refutes), label + suffix)
+                self.assertEqual(adapter.card_category(with_refutes), "counterevidence" if suffix else category)
+
+    def test_reasons(self):
+        for gap, reason in adapter.INSUFFICIENT.items():
+            self.assertEqual(adapter.card_reason({"verdict": "insufficient_data", "gap": gap}), reason)
+        for gap, reason in adapter.INCOMPLETE.items():
+            self.assertEqual(adapter.card_reason({"status": "incomplete", "gap": gap}), reason)
+        self.assertEqual(adapter.card_reason({"status": "incomplete", "gap": "new_code"}),
+                         "техническая ошибка")
+
+    def test_report_summary_order_and_inflection(self):
+        cards = ([{"kind": "opinion"}] * 11 + [{"status": "incomplete"}] * 2
+                 + [{"verdict": "insufficient_data"}] + [{"verdict": "refutes"}] * 5
+                 + [{"kind": "unverifiable"}] * 21 + [{"verdict": "supports"}])
+        cards += [{"verdict": "insufficient_data", "evidence": [{"stance": "refutes"}]}]
+        self.assertEqual(adapter.report_summary({"cards": cards}),
+                         "Итог: 5 опровергаются · 1 с цитатой против · 1 подтверждается · "
+                         "1 не хватило данных · 2 проверки прервались · 32 не проверялось")
+        cards.append({"status": "incomplete", "evidence": [{"stance": "refutes"}]})
+        self.assertEqual(adapter.report_summary({"cards": cards}),
+                         "Итог: 5 опровергаются · 2 с цитатой против · 1 подтверждается · "
+                         "1 не хватило данных · 2 проверки прервались · 32 не проверялось · из них прервано: 3")
+        for count in (1, 2, 14, 22, 111):
+            self.assertEqual(adapter.report_summary({"cards": [{"kind": "opinion"}] * count}),
+                             f"Итог: {count} не проверялось")
+        for status in ("completed", "partial", "incomplete", "no_response", "invalid_input"):
+            report = {"status": status, "cards": []}
+            self.assertEqual(adapter.report_summary(report), adapter.report_label(report))
+
+    def test_best_evidence(self):
+        context = {"stance": "context"}
+        pro = {"stance": "supports"}
+        con = {"stance": "refutes"}
+        for verdict, evidence, expected in [
+            ("supports", [context, con, pro, pro.copy()], pro),
+            ("refutes", [context, pro, con, con.copy()], con),
+            ("insufficient_data", [context, pro, con], con),
+            (None, [context, pro], pro),
+            ("refutes", [context, context.copy()], context),
+            (None, [], None),
+        ]:
+            with self.subTest(verdict=verdict, evidence=evidence):
+                self.assertIs(adapter.best_evidence({"verdict": verdict, "evidence": evidence}), expected)
+
+    def test_best_quote_matches_side_before_quality_and_preserves_ties(self):
+        for side in ("supports", "refutes"):
+            weak = {"stance": side, "direct": True, "covers_conditions": False}
+            strong = weak | {"covers_conditions": True}
+            other = strong | {"stance": "supports" if side == "refutes" else "refutes"}
+            for evidence, best in (([other, weak, strong, strong.copy()], strong),
+                                   ([other, weak, weak.copy()], weak)):
+                self.assertIs(adapter.best_evidence({"verdict": side, "evidence": evidence}), best)
+
+    def test_interruption_reason_uses_only_search_steps(self):
+        card = {"status": "incomplete", "gap": "incomplete_search"}
+        for operation, status, expected in [
+            ("read", "http_401", "поиск выполнен не полностью"),
+            ("search", "http_401", "поиск не принял ключ доступа — повтор не поможет, сообщите тому, кто запустил сервис."),
+            ("search", "http_403", "поиск не принял ключ доступа — повтор не поможет, сообщите тому, кто запустил сервис."),
+            ("search", "http_429", "поиск временно ограничил запросы — повторите через несколько минут."),
+        ]:
+            trace = [{"steps": []}, {"steps": [{"status": status, "operation": operation}]}]
+            self.assertEqual(adapter.card_reason(card | {"trace": trace}), expected)
+        self.assertEqual(adapter.card_reason(card), "поиск выполнен не полностью")
+        self.assertEqual(adapter.card_reason({"verdict": "insufficient_data", "gap": "unexpected"}),
+                         "техническая ошибка")
 
     def test_search_steps(self):
         for code, label in [("empty", "Ничего не найдено"), ("filtered", "Результаты вне списка разрешённых сайтов"),
@@ -96,16 +161,72 @@ class AdapterTests(unittest.TestCase):
         self.assertEqual(adapter.check_time("bad"), "—")
 
     def test_highlight_and_escaping(self):
-        text = "😀 <i>&"
-        card = {"span": [2, 5], "quote": "<i>"}
-        self.assertIn("😀 <mark>&lt;i&gt;</mark>&amp;", adapter.highlighted_news(text, card))
-        for bad in ({"quote": "zzz"}, {"span": [-1, 5]}, {"span": None}, {"gap": "claim_quote_mismatch"}):
-            self.assertNotIn("<mark>", adapter.highlighted_news(text, card | bad))
+        text = "😀 <script> один два! <script>"
+        cards = [
+            {"span": [11, 15], "quote": "один", "verdict": "refutes"},
+            {"span": [2, 10], "quote": "<script>", "verdict": "supports"},
+            {"span": [10, 15], "quote": " один"},
+            {"span": [15, 19], "quote": " два", "kind": "opinion"},
+        ]
+        html = adapter.highlighted_news(text, cards)
+        self.assertNotIn("<script>", html)
+        self.assertEqual(html.count("&lt;script&gt;"), 2)
+        self.assertEqual(html.count("<mark "), 3)
+        self.assertIn("&lt;script&gt;<sup>[2]</sup></mark> ", html)
+        self.assertIn("один<sup>[1]</sup></mark><mark ", html)
+        self.assertIn(" два<sup>[4]</sup></mark>! &lt;script&gt;", html)
+        self.assertNotIn("[3]", html)
+        for bad in ({"quote": "zzz"}, {"span": [-1, 5]}, {"span": [2, 200]}, {"span": [True, 10]},
+                    {"span": None}, {"gap": "claim_quote_mismatch"}):
+            self.assertNotIn("<mark ", adapter.highlighted_news(text, [cards[1] | bad]))
         label = r"\*_[]$#`!<>"
         self.assertEqual(adapter.escape_label(label), "".join("\\" + char for char in label))
         self.assertEqual(adapter.source_url(URL), URL)
         for url in ("javascript:void(1)", "data:text/html,test", "//cbr.ru/", "https://[", "https:", None):
             self.assertIsNone(adapter.source_url(url))
+
+    def test_highlight_colors_and_interrupted_markers(self):
+        cards = [{"verdict": "refutes"}, {"verdict": "insufficient_data", "evidence": [{"stance": "refutes"}]},
+                 {"verdict": "supports"}, {"verdict": "insufficient_data"}, {"status": "incomplete"},
+                 {"kind": "opinion"}, {"kind": "unverifiable"}, {"status": "incomplete", "evidence": [{"stance": "refutes"}]}]
+        marks = []
+        for card in cards:
+            html = adapter.highlighted_news("x", [card | {"span": [0, 1], "quote": "x"}])
+            self.assertEqual("border: 1px dashed" in html, card.get("status") == "incomplete")
+            marks.append(re.search(r"background-color: (rgba\([^)]+\))", html)[1])
+            self.assertIn("[1 ⚠]" if card.get("status") == "incomplete" else "[1]", html)
+        self.assertEqual(len(set(marks[:6])), 6)
+        self.assertEqual(marks[5], marks[6])
+        self.assertEqual(marks[1], marks[7])
+
+    def test_highlight_roundtrip_with_arbitrary_text_and_spans(self):
+        class NewsParser(HTMLParser):
+            def __init__(self):
+                super().__init__()
+                self.tags = []
+                self.body = []
+
+            def handle_starttag(self, tag, attrs):
+                self.tags.append((tag, tuple(name for name, _ in attrs)))
+
+            def handle_data(self, data):
+                self.body.append(data)
+
+        rnd = random.Random(4)
+        allowed = {("div", ("style",)), ("mark", ("style",)), ("sup", ())}
+        for _ in range(3000):
+            news = "".join(rnd.choices(['<script>', 'onerror=', '&', '<', '>', '"', "'", 'я', '😀', ' ', '\n'],
+                                       k=rnd.randrange(31)))
+            cards = []
+            for _ in range(rnd.randrange(6)):
+                a = rnd.randint(0, len(news))
+                b = rnd.randint(a, len(news))
+                span = rnd.choice([[a, b], (a, b), None, ["0", 1], [True, 1], [0, 10**9]])
+                cards.append({"span": span, "quote": news[a:b], "status": rnd.choice(["completed", "incomplete"])})
+            parser = NewsParser()
+            parser.feed(adapter.highlighted_news(news, cards))
+            self.assertTrue(set(parser.tags) <= allowed)
+            self.assertEqual(re.sub(r"\[\d+(?: ⚠)?\]", "", "".join(parser.body)), news)
 
     def test_saved_examples(self):
         def read(name):
@@ -116,7 +237,8 @@ class AdapterTests(unittest.TestCase):
         card = example["output"]["cards"][1]
         self.assertEqual(card["span"], [53, 93])
         self.assertEqual(example["input_text"][53:93], card["quote"])
-        self.assertIn(f'<mark>{card["quote"]}</mark>', adapter.highlighted_news(example["input_text"], card))
+        self.assertIn(f'{card["quote"]}<sup>[2]</sup></mark>',
+                      adapter.highlighted_news(example["input_text"], example["output"]["cards"]))
         self.assertIn("9,52%", card["evidence"][0]["quote"])
         card = read("H02")["output"]["cards"][0]
         self.assertEqual([(e["stance"], e["covers_conditions"]) for e in card["evidence"]], [("refutes", False)] * 2)

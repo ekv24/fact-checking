@@ -1,4 +1,5 @@
 import asyncio
+from collections import Counter
 from datetime import datetime, timezone
 import hmac
 from html import escape
@@ -17,16 +18,26 @@ TIMEOUT = 20 * 60
 NO_RESULT = "Не удалось получить результат"
 INSUFFICIENT = {
     "conflicting_evidence": "источники расходятся",
-    "missing_direct_evidence": "нет цитаты, покрывающей все условия тезиса",
+    "missing_direct_evidence": "ни одна цитата не совпадает с тезисом во всех деталях (кто, что, когда, сколько)",
     "no_readable_candidates": "новых материалов не нашлось, подходящих цитат нет",
 }
 INCOMPLETE = {
-    "pages_unavailable": "Не удалось прочитать найденные страницы",
-    "incomplete_search": "Поиск выполнен не полностью",
+    "pages_unavailable": "часть найденных страниц не открылась",
+    "incomplete_search": "поиск выполнен не полностью",
     "claim_quote_mismatch": "Агент не смог сопоставить тезис с текстом",
 }
 KINDS = {"opinion": "Мнение — не проверялось", "unverifiable": "Непроверяемая фраза"}
 VERDICTS = {"supports": "Подтверждается", "refutes": "Опровергается"}
+# Order is shared by the summary and the legend.
+CATEGORIES = {
+    "refutes": ("опровергается", "Красный", "rgba(218, 48, 62, .35)"),
+    "counterevidence": ("есть цитата против", "Оранжевый", "rgba(245, 112, 16, .55)"),
+    "supports": ("подтверждается", "Зелёный", "rgba(45, 165, 85, .3)"),
+    "insufficient_data": ("не хватило данных", "Жёлтый", "rgba(245, 211, 48, .4)"),
+    "incomplete": ("проверка прервалась", "Серый пунктир", "rgba(130, 130, 130, .35)"),
+    "unchecked": ("не проверялось", "Светло-серый", "rgba(180, 180, 180, .22)"),
+    "unknown": ("неизвестный результат", "Серый", "rgba(145, 145, 145, .3)"),
+}
 STEPS = {
     "ok": "Выполнено", "empty": "Ничего не найдено",
     "filtered": "Результаты вне списка разрешённых сайтов",
@@ -121,14 +132,14 @@ async def run_check(text, published_at, *, llm, web, runner=pipeline.run):
         return {"status": "no_response", "reason": "unexpected_error", "cards": []}
 
 
-def claim_noun(count):
+def plural(count, one, few, many):
     if 11 <= count % 100 <= 14:
-        return "тезисов"
+        return many
     if count % 10 == 1:
-        return "тезис"
+        return one
     if 2 <= count % 10 <= 4:
-        return "тезиса"
-    return "тезисов"
+        return few
+    return many
 
 
 def report_label(report, text=""):
@@ -137,15 +148,17 @@ def report_label(report, text=""):
     if status in ("completed", "partial"):
         count = len(cards)
         facts = [card for card in cards if card.get("kind") == "fact"]
-        noun = claim_noun(count)
+        noun = plural(count, "тезис", "тезиса", "тезисов")
         if not count:
             return "В тексте не найдено проверяемых тезисов"
+        if status == "completed" and any(card.get("status") == "incomplete" for card in cards):
+            return "Часть фактов проверить не удалось"
         if not facts:
             kinds = "мнение или непроверяемая фраза" if noun == "тезис" else "мнения и непроверяемые фразы"
             return f"Фактов для проверки нет: {count} {noun} — {kinds}"
         if status == "partial":
             ready = sum(card.get("status") == "completed" for card in facts)
-            unit = "факта" if claim_noun(len(facts)) == "тезис" else "фактов"
+            unit = plural(len(facts), "факта", "фактов", "фактов")
             return f"Проверено частично: готово {ready} из {len(facts)} {unit}"
         return f"Проверка завершена: {count} {noun}, из них фактов: {len(facts)}"
     if status == "invalid_input":
@@ -160,15 +173,94 @@ def report_label(report, text=""):
     return NO_RESULT
 
 
+def card_category(card):
+    if card.get("status") == "incomplete":
+        category = "incomplete"
+    elif card.get("kind") in KINDS:
+        return "unchecked"
+    else:
+        category = card.get("verdict")
+    if category in ("incomplete", "insufficient_data"):
+        if any(item.get("stance") == "refutes" for item in card.get("evidence", [])):
+            return "counterevidence"
+        return category
+    return category if category in VERDICTS else "unknown"
+
+
 def card_label(card):
+    category = card_category(card)
+    if category == "counterevidence":
+        label = "Проверка прервалась" if card.get("status") == "incomplete" else "Не хватило данных"
+        return label + ", но есть цитата против"
+    if category == "unchecked":
+        return KINDS[card["kind"]]
+    return CATEGORIES[category][0].capitalize()
+
+
+def search_failure(card):
+    if card.get("status") != "incomplete" or card.get("gap") != "incomplete_search":
+        return None
+    statuses = {step.get("status") for record in card.get("trace", []) for step in record.get("steps", [])
+                if step.get("operation") == "search"}
+    return next((code for code in ("http_401", "http_403", "http_429") if code in statuses), None)
+
+
+def card_reason(card):
     gap = card.get("gap")
     if card.get("status") == "incomplete":
-        return INCOMPLETE.get(gap, "Техническая ошибка")
-    if card.get("kind") in KINDS:
-        return KINDS[card["kind"]]
+        failure = search_failure(card)
+        if failure in ("http_401", "http_403"):
+            return "поиск не принял ключ доступа — повтор не поможет, сообщите тому, кто запустил сервис."
+        if failure == "http_429":
+            return "поиск временно ограничил запросы — повторите через несколько минут."
+        return INCOMPLETE.get(gap, "техническая ошибка")
     if card.get("verdict") == "insufficient_data":
-        return "Недостаточно данных" + (": " + INSUFFICIENT[gap] if gap in INSUFFICIENT else "")
-    return VERDICTS.get(card.get("verdict"), "Неизвестный результат")
+        fallback = "техническая ошибка" if gap else "агент не указал причину"
+        return INSUFFICIENT.get(gap, fallback)
+
+
+def report_summary(report, text=""):
+    cards = report.get("cards", [])
+    counts = Counter(card_category(card) for card in cards)
+    if not counts:
+        return report_label(report, text)
+    parts = []
+    for key, (label, _, _) in CATEGORIES.items():
+        count = counts[key]
+        if count:
+            if key == "refutes":
+                label = plural(count, label, "опровергаются", "опровергаются")
+            elif key == "counterevidence":
+                label = "с цитатой против"
+            elif key == "supports":
+                label = plural(count, label, "подтверждаются", "подтверждаются")
+            elif key == "incomplete":
+                label = plural(count, label, "проверки прервались", "проверок прервалось")
+            elif key == "unknown":
+                label = plural(count, label, "неизвестных результата", "неизвестных результатов")
+            parts.append(f"{count} {label}")
+    interrupted = sum(card.get("status") == "incomplete" for card in cards)
+    if interrupted > counts["incomplete"]:
+        parts.append(f"из них прервано: {interrupted}")
+    return "Итог: " + " · ".join(parts)
+
+
+def best_evidence(card, stance=None):
+    evidence = card.get("evidence", [])
+    if not evidence:
+        return None
+    if stance is not None:
+        sides = (stance,)
+    elif card.get("verdict") == "supports":
+        sides = ("supports", "refutes", evidence[0].get("stance"))
+    else:
+        sides = ("refutes", "supports", evidence[0].get("stance"))
+    for side in sides:
+        matches = [item for item in evidence if item.get("stance") == side]
+        if matches:
+            return next((item for item in matches if item.get("direct") is True
+                         and item.get("covers_conditions") is True), matches[0])
+    return None
 
 
 def expanded(card):
@@ -189,15 +281,42 @@ def escape_label(value):
     return re.sub(f"([{re.escape(string.punctuation)}])", r"\\\1", " ".join(value.splitlines()))
 
 
-def highlighted_news(text, card):
-    span = card.get("span")
-    body = escape(text)
-    if isinstance(span, (list, tuple)) and len(span) == 2:
+def news_highlights(text, cards):
+    marks = []
+    omitted = {}
+    for number, card in enumerate(cards, 1):
+        span = card.get("span")
+        if (not isinstance(span, (list, tuple)) or len(span) != 2 or any(type(i) is not int for i in span)
+                or not 0 <= span[0] < span[1] <= len(text) or card.get("gap") == "claim_quote_mismatch"
+                or text[span[0]:span[1]] != card.get("quote")):
+            omitted[number] = "Фраза не найдена в тексте новости"
+            continue
         start, end = span
-        if (type(start) is int and type(end) is int and 0 <= start < end <= len(text)
-                and text[start:end] == card.get("quote") and card.get("gap") != "claim_quote_mismatch"):
-            body = escape(text[:start]) + "<mark>" + escape(text[start:end]) + "</mark>" + escape(text[end:])
-    return f'<div style="white-space: pre-wrap; overflow-wrap: anywhere">{body}</div>'
+        overlap = next((n for left, right, n, _ in marks if start < right and left < end), None)
+        if overlap is not None:
+            omitted[number] = f"Фраза не подсвечена в тексте: пересекается с фразой {overlap}"
+            continue
+        marks.append((start, end, number, card))
+
+    body = []
+    cursor = 0
+    for start, end, number, card in sorted(marks):
+        body.append(escape(text[cursor:start]))
+        category = card_category(card)
+        color = CATEGORIES[category][2]
+        interrupted = card.get("status") == "incomplete"
+        border = "; border: 1px dashed currentColor" if interrupted else ""
+        marker = f"{number} ⚠" if interrupted else str(number)
+        body.append(f'<mark style="background-color: {color}; color: inherit{border}">'
+                    f'{escape(text[start:end])}<sup>[{marker}]</sup></mark>')
+        cursor = end
+    body.append(escape(text[cursor:]))
+    return f'<div style="white-space: pre-wrap; overflow-wrap: anywhere">{"".join(body)}</div>', omitted
+
+
+def highlighted_news(text, cards):
+    html, _ = news_highlights(text, cards)
+    return html
 
 
 def source_url(value):

@@ -1,5 +1,6 @@
 {
   "id": "H02",
+  "title": "Рост цен за месяц",
   "input_text": "В декабре 2025 года цены выросли на 5,59% относительно ноября.",
   "published_at": null,
   "source": "runs/sgr1/holdout/H02.json",
