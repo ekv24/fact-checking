@@ -177,10 +177,9 @@ def reading_guide():
         st.write("Проверка прервалась — техническая причина. Найденные цитаты сохранены.")
         st.write("Мнение — оценка автора. Непроверяемая фраза — утверждение без конкретики, "
                  "которое не с чем сверить. Обе агент не проверяет.")
-        if not state.example:
-            hosts = dict.fromkeys(host.strip().lower().removeprefix("www.") for host in state.params.get("hosts", []))
-            if hosts:
-                st.write("Где искал: " + ", ".join(hosts))
+        hosts = dict.fromkeys(host.strip().lower().removeprefix("www.") for host in state.params.get("hosts", []))
+        if hosts:
+            st.write("Где искал: " + ", ".join(hosts))
         st.write("Telegram не используется. Надёжность источника не оценивалась. "
                  "Несколько цитат с одного сайта — не независимые подтверждения.")
 
@@ -338,7 +337,8 @@ def report_screen():
     report = adapter.normalize_report(state.report)
     cards = report["cards"]
     if state.example:
-        st.info("Сохранённый пример: проверка прошла заранее на учебном наборе документов. Часть ссылок может не открываться.")
+        st.info(f"Сохранённый пример: настоящая проверка от {adapter.check_time(report.get('as_of'))}. "
+                "Повторный запуск может дать другой результат.")
     with st.container(key="report_summary"):
         st.subheader(adapter.report_summary(report, state.report_text), anchor=False)
     if cards and not any(card.get("kind") == "fact" for card in cards):

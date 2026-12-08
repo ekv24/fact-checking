@@ -67,25 +67,27 @@ class ScreenTests(ScreenCase):
         self.assertEqual(self.app.text_area[0].proto.placeholder,
                          "Например: Банк России 24 октября 2025 года снизил ключевую ставку до 16,5%.")
         examples = [
-            ("Инфляция в 2024 и 2025", "H09", "1 опровергается · 1 подтверждается"),
+            ("Инфляция в 2024 и 2025", "H09", "1 с цитатой против · 1 подтверждается"),
             ("Рост цен за месяц", "H02", "1 с цитатой против"),
             ("Прогноз ЦБ и мнение автора", "D09", "1 подтверждается · 1 не проверялось"),
         ]
         for title, name, summary in examples:
             self.click(title)
             self.assertEqual(self.app.session_state.example, name)
-            self.assertEqual(self.app.info[0].value, "Сохранённый пример: проверка прошла заранее на учебном наборе документов. Часть ссылок может не открываться.")
+            self.assertRegex(self.app.info[0].value, r"^Сохранённый пример: настоящая проверка от \d\d\.\d\d\.\d{4} "
+                             r"\d\d:\d\d МСК\. Повторный запуск может дать другой результат\.$")
             self.assertEqual(self.app.subheader[0].value, "Итог: " + summary)
             guide, params = self.app.expander[-2:]
             self.assertEqual((guide.label, params.label), ("Как читать результат", "Для разработчиков"))
             self.assertFalse(guide.proto.expanded)
-            self.assertFalse(any(m.value.startswith("Где искал") for m in guide.markdown))
+            self.assertTrue(any(m.value.startswith("Где искал: ") for m in guide.markdown))
             self.assertEqual([b.label for b in self.app.button].count("Проверить другой текст"), 1)
+            self.assertNotIn("Повторить (платно)", [b.label for b in self.app.button])
             self.assertTrue(params.get("download_button"))
             self.assertIn("Параметры запуска", [c.value for c in params.caption])
             self.assertTrue(self.app.subheader[0].proto.hide_anchor)
             if name == "H09":
-                self.assertTrue(self.app.expander[1].label.startswith("2. Опровергается · "))
+                self.assertTrue(self.app.expander[1].label.startswith("2. Не хватило данных, но есть цитата против · "))
                 self.assertTrue(self.app.expander[1].proto.expanded)
                 news = [e.proto.body for e in self.app.get("html") if "<mark " in e.proto.body]
                 self.assertEqual(len(news), 1)
@@ -93,7 +95,7 @@ class ScreenTests(ScreenCase):
                 self.assertFalse(any(t.value.startswith("Агент понял так") for t in self.app.tabs[0].text))
                 self.assertIn("Уверенность агента: средняя — его стандартная оценка, когда найдена прямая цитата. "
                               "Это не вероятность.", [c.value for c in self.app.tabs[0].caption])
-                for i, label in ((0, "Источник подтверждает"), (3, "Источник опровергает")):
+                for i, label in ((0, "Источник подтверждает"), (3, "Цитата против")):
                     self.assertIn(label, [c.value for c in self.app.tabs[i].caption])
                     self.assertIn(f"**{label}**", [m.value for m in self.app.tabs[i + 1].markdown])
             elif name == "H02":
@@ -107,13 +109,13 @@ class ScreenTests(ScreenCase):
                 self.assertFalse(any(c.value.startswith("Уверенность") for c in main.caption))
                 self.assertNotIn("Прямое сообщение (оценка агента)", [c.value for c in main.caption])
                 self.assertEqual(quotes.label, "Все цитаты (2)")
-                self.assertEqual([m.value for m in quotes.markdown], ["**Цитата против**"])
-                self.assertEqual([c.value for c in quotes.caption].count("Прямое сообщение (оценка агента)"), 2)
+                self.assertEqual([m.value for m in quotes.markdown], ["**Цитата против**", "**Контекст**"])
+                self.assertEqual([c.value for c in quotes.caption].count("Прямое сообщение (оценка агента)"), 1)
                 self.assertEqual([w.value for w in quotes.warning], ["Цитата покрывает не все условия тезиса"] * 2)
             else:
-                self.assertEqual([tab.label for tab in self.app.tabs], ["Главное", "Все цитаты (1)", "Ход поиска"])
+                self.assertEqual([tab.label for tab in self.app.tabs], ["Главное", "Все цитаты (3)", "Ход поиска"])
                 self.assertEqual([t.value for t in self.app.expander[1].text], [
-                    "Агент понял так: Автор считает прогноз регулятора по инфляции на 2026 год чересчур смелым.",
+                    "Агент понял так: Автор считает прогноз инфляции 7,1–7,6% на 2026 год чересчур смелым.",
                     "Агент отнёс фразу к мнениям и не проверял её"])
             self.app.button(key="edit_top").click().run()
             self.assertEqual(self.app.text_area[0].value, "Черновик")

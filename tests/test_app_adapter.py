@@ -240,8 +240,10 @@ class AdapterTests(unittest.TestCase):
         self.assertIn(f'{card["quote"]}<sup>[2]</sup></mark>',
                       adapter.highlighted_news(example["input_text"], example["output"]["cards"]))
         self.assertIn("9,52%", card["evidence"][0]["quote"])
+        self.assertEqual(adapter.card_category(card), "counterevidence")
         card = read("H02")["output"]["cards"][0]
-        self.assertEqual([(e["stance"], e["covers_conditions"]) for e in card["evidence"]], [("refutes", False)] * 2)
+        self.assertEqual([(e["stance"], e["covers_conditions"]) for e in card["evidence"]],
+                         [("context", False), ("refutes", False)])
         self.assertEqual(adapter.card_label(read("D09")["output"]["cards"][1]), "Мнение — не проверялось")
 
     def test_input_and_password(self):
