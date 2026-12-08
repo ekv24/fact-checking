@@ -1,11 +1,9 @@
 import asyncio
 from collections import Counter
 from datetime import datetime, timezone
-import hmac
 from html import escape
 import re
 import string
-from time import monotonic
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
@@ -19,16 +17,15 @@ NO_RESULT = "Не удалось получить результат"
 INSUFFICIENT = {
     "conflicting_evidence": "источники расходятся",
     "missing_direct_evidence": "ни одна цитата не совпадает с тезисом во всех деталях (кто, что, когда, сколько)",
-    "no_readable_candidates": "новых материалов не нашлось, подходящих цитат нет",
+    "no_readable_candidates": "подходящих материалов не нашлось",
 }
 INCOMPLETE = {
     "pages_unavailable": "часть найденных страниц не открылась",
     "incomplete_search": "поиск выполнен не полностью",
-    "claim_quote_mismatch": "Агент не смог сопоставить тезис с текстом",
+    "claim_quote_mismatch": "агент не нашёл тезис в тексте новости",
 }
-KINDS = {"opinion": "Мнение — не проверялось", "unverifiable": "Непроверяемая фраза"}
+KINDS = {"opinion": "Мнение автора", "unverifiable": "Непроверяемая фраза"}
 VERDICTS = {"supports": "Подтверждается", "refutes": "Опровергается"}
-# Order is shared by the summary and the legend.
 CATEGORIES = {
     "refutes": ("опровергается", "Красный", "rgba(218, 48, 62, .35)"),
     "counterevidence": ("есть цитата против", "Оранжевый", "rgba(245, 112, 16, .55)"),
@@ -58,14 +55,14 @@ def validate(text):
     return None
 
 
-def check_time(value):
+def format_date(value, fmt="%d.%m.%Y %H:%M МСК", fallback="—"):
     try:
         dt = datetime.fromisoformat(value)
         if dt.tzinfo is None:
             dt = dt.replace(tzinfo=timezone.utc)
-        return dt.astimezone(MOSCOW).strftime("%d.%m.%Y %H:%M МСК")
+        return dt.astimezone(MOSCOW).strftime(fmt)
     except (ValueError, TypeError, OverflowError):
-        return "—"
+        return fallback
 
 
 def clean_fields(record, fields):
@@ -84,7 +81,7 @@ def records(value, fields):
 
 
 def normalize_report(raw):
-    """Prepare a display copy. Keep the original agent JSON for download and logs."""
+    """Исходный JSON остаётся доступен для скачивания при ошибках в полях."""
     if not isinstance(raw, dict):
         raw = {"status": "no_response"}
     report = clean_fields(raw, "status as_of reason")
@@ -105,26 +102,14 @@ def normalize_report(raw):
     return report
 
 
-def credentials_match(login, password, expected_login, expected_password):
-    if not expected_login or not expected_password:
-        return False
-    login_ok = hmac.compare_digest(login.encode(), expected_login.encode())
-    password_ok = hmac.compare_digest(password.encode(), expected_password.encode())
-    return login_ok and password_ok
-
-
 async def run_check(text, published_at, *, llm, web, runner=pipeline.run):
     text = normalize(text)
     if validate(text):
         return {"status": "invalid_input", "reason": "expected_1_to_16000_characters", "cards": []}
     try:
-        start = monotonic()
         report = await asyncio.wait_for(
             runner(text, llm, web, telegram=None, published_at=published_at), TIMEOUT
         )
-        # A synchronous agent stage can block the event loop past wait_for's deadline.
-        if monotonic() - start > TIMEOUT:
-            raise TimeoutError
         return report if isinstance(report, dict) else {"status": "no_response", "cards": []}
     except TimeoutError:
         return {"status": "no_response", "reason": "timeout", "cards": []}
@@ -148,19 +133,17 @@ def report_label(report, text=""):
     if status in ("completed", "partial"):
         count = len(cards)
         facts = [card for card in cards if card.get("kind") == "fact"]
-        noun = plural(count, "тезис", "тезиса", "тезисов")
         if not count:
             return "В тексте не найдено проверяемых тезисов"
         if status == "completed" and any(card.get("status") == "incomplete" for card in cards):
             return "Часть фактов проверить не удалось"
         if not facts:
-            kinds = "мнение или непроверяемая фраза" if noun == "тезис" else "мнения и непроверяемые фразы"
-            return f"Фактов для проверки нет: {count} {noun} — {kinds}"
+            return f"Фактов для проверки нет. Мнений и непроверяемых фраз: {count}"
         if status == "partial":
             ready = sum(card.get("status") == "completed" for card in facts)
             unit = plural(len(facts), "факта", "фактов", "фактов")
             return f"Проверено частично: готово {ready} из {len(facts)} {unit}"
-        return f"Проверка завершена: {count} {noun}, из них фактов: {len(facts)}"
+        return f"Тезисов: {count}. Фактов: {len(facts)}"
     if status == "invalid_input":
         return validate(normalize(text)) or "Агент не принял текст новости"
     if status == "incomplete":
@@ -169,7 +152,7 @@ def report_label(report, text=""):
             return "Не удалось начать: сервис модели не настроен"
         if not cards and reason.startswith("neuraldeep_"):
             return "Сервис модели не ответил, проверка не выполнена"
-        return "Проверка не завершена"
+        return "Проверка прервалась"
     return NO_RESULT
 
 
@@ -210,9 +193,9 @@ def card_reason(card):
     if card.get("status") == "incomplete":
         failure = search_failure(card)
         if failure in ("http_401", "http_403"):
-            return "поиск не принял ключ доступа — повтор не поможет, сообщите тому, кто запустил сервис."
+            return "поиск не принял ключ доступа. Повтор не поможет, напишите тому, кто запустил сервис"
         if failure == "http_429":
-            return "поиск временно ограничил запросы — повторите через несколько минут."
+            return "поиск временно ограничил запросы, повторите через несколько минут"
         return INCOMPLETE.get(gap, "техническая ошибка")
     if card.get("verdict") == "insufficient_data":
         fallback = "техническая ошибка" if gap else "агент не указал причину"
@@ -228,21 +211,11 @@ def report_summary(report, text=""):
     for key, (label, _, _) in CATEGORIES.items():
         count = counts[key]
         if count:
-            if key == "refutes":
-                label = plural(count, label, "опровергаются", "опровергаются")
-            elif key == "counterevidence":
-                label = "с цитатой против"
-            elif key == "supports":
-                label = plural(count, label, "подтверждаются", "подтверждаются")
-            elif key == "incomplete":
-                label = plural(count, label, "проверки прервались", "проверок прервалось")
-            elif key == "unknown":
-                label = plural(count, label, "неизвестных результата", "неизвестных результатов")
-            parts.append(f"{count} {label}")
+            parts.append(f"{label.capitalize()}: {count}")
     interrupted = sum(card.get("status") == "incomplete" for card in cards)
     if interrupted > counts["incomplete"]:
         parts.append(f"из них прервано: {interrupted}")
-    return "Итог: " + " · ".join(parts)
+    return " · ".join(parts)
 
 
 def best_evidence(card, stance=None):
@@ -277,7 +250,7 @@ def step_label(step):
 
 
 def escape_label(value):
-    # Expander labels support Markdown, LaTeX and Streamlit's inline directives.
+    # Заголовок карточки в Streamlit интерпретируется как Markdown.
     return re.sub(f"([{re.escape(string.punctuation)}])", r"\\\1", " ".join(value.splitlines()))
 
 
@@ -312,11 +285,6 @@ def news_highlights(text, cards):
         cursor = end
     body.append(escape(text[cursor:]))
     return f'<div style="white-space: pre-wrap; overflow-wrap: anywhere">{"".join(body)}</div>', omitted
-
-
-def highlighted_news(text, cards):
-    html, _ = news_highlights(text, cards)
-    return html
 
 
 def source_url(value):

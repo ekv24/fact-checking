@@ -67,20 +67,20 @@ class ScreenTests(ScreenCase):
         self.assertEqual(self.app.text_area[0].proto.placeholder,
                          "Например: Банк России 24 октября 2025 года снизил ключевую ставку до 16,5%.")
         examples = [
-            ("Инфляция в 2024 и 2025", "H09", "1 с цитатой против · 1 подтверждается"),
-            ("Рост цен за месяц", "H02", "1 с цитатой против"),
-            ("Прогноз ЦБ и мнение автора", "D09", "1 подтверждается · 1 не проверялось"),
+            ("Инфляция в 2024 и 2025", "H09", "Есть цитата против: 1 · Подтверждается: 1"),
+            ("Рост цен за месяц", "H02", "Есть цитата против: 1"),
+            ("Прогноз ЦБ и мнение автора", "D09", "Подтверждается: 1 · Не проверялось: 1"),
         ]
         for title, name, summary in examples:
             self.click(title)
             self.assertEqual(self.app.session_state.example, name)
-            self.assertRegex(self.app.info[0].value, r"^Сохранённый пример: настоящая проверка от \d\d\.\d\d\.\d{4} "
+            self.assertRegex(self.app.info[0].value, r"^Сохранённый пример, проверка от \d\d\.\d\d\.\d{4} "
                              r"\d\d:\d\d МСК\. Повторный запуск может дать другой результат\.$")
-            self.assertEqual(self.app.subheader[0].value, "Итог: " + summary)
+            self.assertEqual(self.app.subheader[0].value, summary)
             guide, params = self.app.expander[-2:]
             self.assertEqual((guide.label, params.label), ("Как читать результат", "Для разработчиков"))
             self.assertFalse(guide.proto.expanded)
-            self.assertTrue(any(m.value.startswith("Где искал: ") for m in guide.markdown))
+            self.assertTrue(any(m.value.startswith("Сайты поиска: ") for m in guide.markdown))
             self.assertEqual([b.label for b in self.app.button].count("Проверить другой текст"), 1)
             self.assertNotIn("Повторить (платно)", [b.label for b in self.app.button])
             self.assertTrue(params.get("download_button"))
@@ -93,16 +93,15 @@ class ScreenTests(ScreenCase):
                 self.assertEqual(len(news), 1)
                 self.assertIn("Годом ранее этот показатель был ниже 6%.<sup>[2]</sup></mark>", news[0])
                 self.assertFalse(any(t.value.startswith("Агент понял так") for t in self.app.tabs[0].text))
-                self.assertIn("Уверенность агента: средняя — его стандартная оценка, когда найдена прямая цитата. "
-                              "Это не вероятность.", [c.value for c in self.app.tabs[0].caption])
-                for i, label in ((0, "Источник подтверждает"), (3, "Цитата против")):
+                self.assertIn("Уверенность агента: средняя (так агент отмечает прямую цитату).", [c.value for c in self.app.tabs[0].caption])
+                for i, label in ((0, "Цитата за"), (3, "Цитата против")):
                     self.assertIn(label, [c.value for c in self.app.tabs[i].caption])
                     self.assertIn(f"**{label}**", [m.value for m in self.app.tabs[i + 1].markdown])
             elif name == "H02":
                 self.assertIn("Не хватило данных, но есть цитата против", self.app.expander[0].label)
                 main, quotes, _ = self.app.tabs
                 self.assertEqual([w.value for w in main.warning],
-                                 ["Есть цитаты против тезиса, но они покрывают не все его условия — проверьте вручную"])
+                                 ["Есть цитаты против тезиса, но они покрывают не все его условия. Проверьте вручную."])
                 self.assertIn("Почему: ни одна цитата не совпадает с тезисом во всех деталях (кто, что, когда, сколько)", [t.value for t in main.text])
                 self.assertTrue(any(t.value.startswith("Агент понял так:") for t in main.text))
                 self.assertIn("Цитата против", [c.value for c in main.caption])
@@ -168,12 +167,12 @@ class ScreenTests(ScreenCase):
             self.submit.side_effect = finish
             self.app.text_area[0].set_value("Новость")
             self.click("Проверить")
-            self.assertEqual(self.app.subheader[0].value, "Итог: 1 с цитатой против · 1 не проверялось · из них прервано: 1")
+            self.assertEqual(self.app.subheader[0].value, "Есть цитата против: 1 · Не проверялось: 1 · из них прервано: 1")
             self.assertEqual(self.app.warning[0].value, "Проверено частично: готово 0 из 1 факта")
             self.assertIn("Проверка прервалась, но есть цитата против", self.app.expander[1].label)
             main, quotes, trace = self.app.tabs
             self.assertEqual([w.value for w in main.warning],
-                             ["Проверка оборвалась — агент не сделал вывод. Цитаты ниже собраны до сбоя."])
+                             ["Проверка прервалась, вывода нет. Цитаты ниже собраны до сбоя."])
             self.assertIn("Цитата против", [c.value for c in main.caption])
             self.assertIn("**Цитата против**", [m.value for m in quotes.markdown])
             self.assertFalse(any("Цитаты, найденные до сбоя" == c.value for c in self.app.caption))
@@ -184,7 +183,7 @@ class ScreenTests(ScreenCase):
             self.assertIn("Почему: техническая ошибка", [t.value for t in main.text])
             self.assertFalse(any("future_error" in t.value for t in main.text))
             self.assertIn("Причина остановки: future_error", [t.value for t in trace.text])
-            self.assertTrue(any(m.value == "Где искал: example.test" for m in self.app.markdown))
+            self.assertTrue(any(m.value == "Сайты поиска: example.test" for m in self.app.markdown))
             self.assertNotIn("Прямое сообщение (оценка агента)", [c.value for c in self.app.caption])
 
     def test_rerun_waits_same_future_and_retry_reuses_submission(self):
@@ -260,7 +259,7 @@ class ScreenTests(ScreenCase):
             self.open_report([card])
             main = self.app.tabs[0]
             self.assertEqual([w.value for w in main.warning], [
-                "Есть цитаты против тезиса, но агент не счёл их достаточными для вердикта — проверьте вручную"])
+                "Есть цитаты против тезиса, но агент не счёл их достаточными для вердикта. Проверьте вручную."])
             self.assertEqual([c.value for c in main.caption if c.value.startswith("Цитата ")],
                              ["Цитата за", "Цитата против"])
             shown = [t.value for t in main.text]
@@ -275,11 +274,11 @@ class ScreenTests(ScreenCase):
                                               {"stance": "context", "quote": "третья"}]}
         self.open_report([card])
         main, quotes, _ = self.app.tabs
-        self.assertIn("Сторона не указана", [c.value for c in main.caption])
+        self.assertIn("Позиция не указана", [c.value for c in main.caption])
         self.assertNotIn("Контекст", [c.value for c in main.caption])
         self.assertEqual(quotes.label, "Все цитаты (3)")
         self.assertEqual([t.value for t in quotes.text], ["третья", "первая", "вторая"])
-        self.assertEqual([m.value for m in quotes.markdown], ["**Контекст**", "**Сторона не указана**"])
+        self.assertEqual([m.value for m in quotes.markdown], ["**Контекст**", "**Позиция не указана**"])
 
     def test_confidence_slots_and_actual_search_domains(self):
         for level, label, slots, expected in [
@@ -297,8 +296,8 @@ class ScreenTests(ScreenCase):
             self.assertEqual([t.value for t in main.text if t.value.startswith("Что проверял агент")],
                              ["Что проверял агент: " + expected] if expected else [])
             guide = self.app.expander[-2]
-            self.assertEqual([m.value for m in guide.markdown if m.value.startswith("Где искал")],
-                             ["Где искал: example.test, second.test"])
+            self.assertEqual([m.value for m in guide.markdown if m.value.startswith("Сайты поиска")],
+                             ["Сайты поиска: example.test, second.test"])
             self.assertTrue(any("кто, что, когда, сколько" in m.value for m in guide.markdown))
 
     def test_unchecked_only_and_unhighlighted_cards(self):
@@ -306,7 +305,7 @@ class ScreenTests(ScreenCase):
         card = {"kind": "unverifiable", "text": "догадка", "quote": source, "span": [0, 7]}
         self.open_report([card, card | {"quote": "нов", "span": [0, 3]}, card | {"gap": "claim_quote_mismatch"}])
         self.assertFalse(self.app.tabs)
-        self.assertIn("Проверяемых фактов агент не нашёл — ничего не проверено. Прочитайте текст сами.",
+        self.assertIn("Агент не нашёл в тексте проверяемых фактов.",
                       [item.value for item in self.app.info])
         self.assertIn("Агент понял так: догадка", [item.value for item in self.app.expander[0].text])
         self.assertIn("Агент счёл фразу непроверяемой и не проверял её", [item.value for item in self.app.expander[0].text])
@@ -338,7 +337,7 @@ class ScreenTests(ScreenCase):
                 self.assertIn(path[:59] + "… · опубликовано 24.10.2025", source)
                 self.assertNotIn("www.", source)
                 self.assertIn(rationale.replace(" D1", " 1").replace("в D2 ", "в документ 2 ").replace(" D23", " 23")
-                              + ("…" if size >= 300 else ""), [t.value for t in tab.text])
+                             , [t.value for t in tab.text])
                 self.assertTrue(tab.get("link_button"))
 
     def test_card_error_is_local_and_logged(self):
@@ -369,6 +368,62 @@ class ScreenTests(ScreenCase):
         self.login()
         self.assertFalse(self.app.text_area)
         self.assertEqual(self.app.error[0].value, runtime.LOGIN_BLOCKED)
+
+    def test_interrupted_card_does_not_claim_agent_judged_counterevidence(self):
+        card = {"kind": "fact", "status": "incomplete", "gap": "pages_unavailable", "quote": "новость",
+                "evidence": [{"stance": "refutes", "quote": "против", "direct": True, "covers_conditions": True}]}
+        self.open_report([card], status="partial")
+        warnings = [w.value for w in self.app.tabs[0].warning]
+        self.assertFalse(any("агент не счёл их достаточными для вердикта" in w for w in warnings), warnings)
+
+    def test_conflicting_supports_quote_keeps_its_coverage_warning(self):
+        card = {"kind": "fact", "verdict": "insufficient_data", "gap": "conflicting_evidence",
+                "evidence": [{"stance": "supports", "quote": "за, но частично", "covers_conditions": False},
+                             {"stance": "refutes", "quote": "против", "covers_conditions": True}]}
+        self.open_report([card], status="completed")
+        main = self.app.tabs[0]
+        self.assertIn("Цитата покрывает не все условия тезиса", [w.value for w in main.warning])
+
+
+    def test_paid_retry_not_offered_when_ui_says_retry_cannot_help(self):
+        def interrupted(code):
+            return {"kind": "fact", "status": "incomplete", "gap": "incomplete_search",
+                    "trace": [{"steps": [{"operation": "search", "status": code}]}]}
+
+        cards = [interrupted("http_401"), interrupted("http_403"), {"kind": "fact", "verdict": "supports"}]
+        with patch.dict(os.environ, NEURALDEEP_API_KEY="test", YANDEX_API_KEY="test"):
+            self.open_report(cards, status="partial")
+            self.assertIn("Почему: поиск не принял ключ доступа. Повтор не поможет, напишите тому, кто запустил сервис",
+                          [t.value for t in self.app.tabs[0].text])
+            self.assertFalse(any(b.label.startswith("Повторить") for b in self.app.button))
+
+            self.app.session_state.report = {"status": "partial", "cards": cards + [interrupted("http_429")]}
+            self.app.run()
+            self.assertIn("Почему: поиск временно ограничил запросы, повторите через несколько минут",
+                          [t.value for t in self.app.tabs[-3].text])
+            self.assertFalse(next(b for b in self.app.button if b.label == "Повторить (платно)").disabled)
+
+            self.app.session_state.example = "saved"
+            self.app.run()
+            self.assertFalse(any(b.label.startswith("Повторить") for b in self.app.button))
+
+    def test_source_caption_is_plain_escaped_html(self):
+        self.open_report([{"kind": "fact", "evidence": [
+            {"url": "https://www.example.test/(www.evil.test)"},
+            {"source_id": 'www.fallback.test <a href="https://evil.test">link</a>'}
+        ]}])
+        quotes = self.app.tabs[1]
+        sources = [element.proto.body for element in quotes.get("html")]
+        self.assertIn("example.test/(www.evil.test)", sources[0])
+        self.assertIn("fallback.test &lt;a href=&quot;https://evil.test&quot;&gt;link&lt;/a&gt;", sources[1])
+        for source in sources:
+            self.assertNotIn("<a ", source)
+            self.assertNotIn("www.example", source)
+            self.assertNotIn("www.fallback", source)
+        self.assertEqual(len(quotes.get("link_button")), 1)
+        self.assertEqual(quotes.get("link_button")[0].proto.url, "https://www.example.test/(www.evil.test)")
+
+
 
 
 class SharedCheckTests(ScreenCase):
@@ -408,14 +463,14 @@ class SharedCheckTests(ScreenCase):
                     self.assertGreaterEqual(polled.call_count, 2)
                     spinner.assert_called_once_with(
                         f"Идёт проверка, запущена в {run.started_at:%H:%M}. Около 30 с на каждую проверяемую "
-                        "фразу. Можно закрыть вкладку: результат откроется кнопкой „Открыть последнюю проверку“")
+                        "фразу. Можно закрыть вкладку: результат откроется кнопкой «Открыть последнюю проверку»")
                 self.assertTrue(any('[data-testid="stStatusWidget"]{display:none}' in e.proto.body
                                     for e in self.app.get("html")))
             finally:
                 release.set()
                 runtime.executor.submit(lambda: None).result(timeout=5)
-            self.assertEqual(self.app.subheader[0].value, "Итог: 1 проверка прервалась")
-            self.assertEqual(self.app.warning[0].value, "Проверка не завершена")
+            self.assertEqual(self.app.subheader[0].value, "Проверка прервалась: 1")
+            self.assertEqual(self.app.warning[0].value, "Проверка прервалась")
             self.assertEqual(self.app.tabs[1].label, "Все цитаты (0)")
             for tab in self.app.tabs[:2]:
                 self.assertIn("Цитат нет: поиск не завершился", [t.value for t in tab.text])

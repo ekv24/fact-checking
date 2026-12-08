@@ -71,9 +71,7 @@ class RuntimeTests(unittest.TestCase):
 
     def test_cancelled_worker_resolves_future(self):
         with patch.object(runtime, "live_check", AsyncMock(side_effect=asyncio.CancelledError)):
-            jobs = []
-            run = runtime.start_check(NEWS, None, jobs.append)
-            self.assertIs(jobs[0], run.job)
+            run = runtime.start_check(NEWS, None)
             with self.assertRaises(asyncio.CancelledError):
                 run.job.result(timeout=3)
         self.assertTrue(run.job.done())

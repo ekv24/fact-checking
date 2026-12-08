@@ -3,6 +3,7 @@ from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from functools import lru_cache
+import hmac
 import json
 import os
 from pathlib import Path
@@ -51,6 +52,14 @@ LOGIN_BLOCKED = "Слишком много попыток, попробуйте 
 DAILY_LIMIT = "Дневной лимит проверок исчерпан"
 
 
+def credentials_match(login, password, expected_login, expected_password):
+    if not expected_login or not expected_password:
+        return False
+    login_ok = hmac.compare_digest(login.encode(), expected_login.encode())
+    password_ok = hmac.compare_digest(password.encode(), expected_password.encode())
+    return login_ok and password_ok
+
+
 def authenticate(login, password):
     global blocked_until
     with lock:
@@ -58,7 +67,7 @@ def authenticate(login, password):
         if now < blocked_until:
             return LOGIN_BLOCKED
         failed_logins[:] = [t for t in failed_logins if now - t < 600]
-        if adapter.credentials_match(login, password, os.getenv("SVERKA_LOGIN"), os.getenv("SVERKA_PASSWORD")):
+        if credentials_match(login, password, os.getenv("SVERKA_LOGIN"), os.getenv("SVERKA_PASSWORD")):
             return None
         failed_logins.append(now)
         if len(failed_logins) >= 5:
@@ -176,7 +185,7 @@ def _work(run):
     run.job.set_result((report, params))
 
 
-def start_check(text, published_at, remember=None):
+def start_check(text, published_at):
     global current, run_day, runs_today
     with lock:
         if current is not None:
@@ -194,6 +203,4 @@ def start_check(text, published_at, remember=None):
         executor.submit(_work, run)
         current = run
         runs_today += 1
-    if remember is not None:
-        remember(run.job)
     return run

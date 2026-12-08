@@ -1,4 +1,4 @@
-from datetime import date, datetime
+from datetime import date
 from html import escape
 import json
 import os
@@ -125,8 +125,8 @@ def key_notice():
 
 def input_screen():
     st.write("Находит в новости проверяемые факты и ищет к ним цитаты на сайтах ЦБ, Росстата, "
-             "правительства и крупных СМИ. Вердикт ставит агент, решение — за вами.")
-    st.write("Нет своей новости? Откройте готовый пример — бесплатно и сразу:")
+             "правительства и крупных СМИ. Перед выводами откройте источники.")
+    st.write("Готовые примеры открываются сразу и бесплатно.")
     for column, name in zip(st.columns(3), ("H09", "H02", "D09")):
         data = json.loads((EXAMPLES / f"{name}.json").read_text(encoding="utf-8"))
         column.button(data["title"], on_click=open_example, args=(data,), width="stretch")
@@ -144,7 +144,7 @@ def input_screen():
     disabled = key_notice()
     current, last = runtime.checks()
     st.button("Проверить", type="primary", on_click=start, disabled=disabled or current is not None)
-    st.caption("Около 30 секунд на каждый факт. Запуск платный, одновременно идёт одна проверка.")
+    st.caption("Около 30 секунд на факт. Запуск платный, одновременно идёт одна проверка.")
     shared_checks(current, last)
 
 
@@ -152,7 +152,7 @@ def wait_for_report():
     run = state.running
     deadline = run.started_clock + adapter.TIMEOUT + 60
     with st.spinner(f"Идёт проверка, запущена в {run.started_at:%H:%M}. Около 30 с на каждую проверяемую "
-                    "фразу. Можно закрыть вкладку: результат откроется кнопкой „Открыть последнюю проверку“"):
+                    "фразу. Можно закрыть вкладку: результат откроется кнопкой «Открыть последнюю проверку»"):
         while not run.job.done() and time.monotonic() < deadline:
             time.sleep(0.5)
             if state.running is not run:
@@ -174,14 +174,14 @@ def reading_guide():
         st.write("Подтверждается / Опровергается — агент нашёл прямую цитату, которая покрывает тезис целиком.")
         st.write("Не хватило данных — например, ни одна цитата не совпадает с тезисом во всех деталях "
                  "(кто, что, когда, сколько) или источники расходятся. Цитаты против проверьте вручную.")
-        st.write("Проверка прервалась — техническая причина. Найденные цитаты сохранены.")
+        st.write("Проверку прервал технический сбой. Найденные цитаты сохранены.")
         st.write("Мнение — оценка автора. Непроверяемая фраза — утверждение без конкретики, "
-                 "которое не с чем сверить. Обе агент не проверяет.")
+                 "которое не с чем сверить. Их агент не проверяет.")
         hosts = dict.fromkeys(host.strip().lower().removeprefix("www.") for host in state.params.get("hosts", []))
         if hosts:
-            st.write("Где искал: " + ", ".join(hosts))
-        st.write("Telegram не используется. Надёжность источника не оценивалась. "
-                 "Несколько цитат с одного сайта — не независимые подтверждения.")
+            st.write("Сайты поиска: " + ", ".join(hosts))
+        st.write("Надёжность источника не оценивалась. "
+                 "Несколько цитат с одного сайта могут ссылаться на один источник.")
 
 
 def render_evidence(item, key, *, show_direct=False, warn_coverage=True):
@@ -193,15 +193,9 @@ def render_evidence(item, key, *, show_direct=False, warn_coverage=True):
         source = parts.hostname.removeprefix("www.") + parts.path
         if len(source) > 60:
             source = source[:59] + "…"
-    published = item.get("published_at")
+    published = adapter.format_date(item.get("published_at"), "%d.%m.%Y", fallback="")
     if published:
-        try:
-            dt = datetime.fromisoformat(published)
-            if dt.tzinfo is not None:
-                dt = dt.astimezone(adapter.MOSCOW)
-            source += f" · опубликовано {dt:%d.%m.%Y}"
-        except (ValueError, OverflowError):
-            pass
+        source += f" · опубликовано {published}"
     st.html(f'<small style="color: color-mix(in srgb, currentColor 45%, gray); overflow-wrap: anywhere">'
             f'{escape(source)}</small>')
     if url:
@@ -214,13 +208,10 @@ def render_evidence(item, key, *, show_direct=False, warn_coverage=True):
     if rationale:
         st.caption("Комментарий агента")
         comment = re.sub(r"\b([Дд]окумент\w*)\s+D(\d+)\b", r"\1 \2", rationale)
-        st.text(re.sub(r"\bD(\d+)\b", r"документ \1", comment) + ("…" if len(rationale) >= 300 else ""))
+        st.text(re.sub(r"\bD(\d+)\b", r"документ \1", comment))
 
 
-def stance_labels(card):
-    if card.get("status") != "incomplete" and card.get("verdict") in adapter.VERDICTS:
-        return {"supports": "Источник подтверждает", "refutes": "Источник опровергает", "context": "Контекст"}
-    return {"supports": "Цитата за", "refutes": "Цитата против", "context": "Контекст"}
+STANCES = {"supports": "Цитата за", "refutes": "Цитата против", "context": "Контекст"}
 
 
 def empty_evidence(card):
@@ -232,10 +223,10 @@ def evidence_tab(card, number):
     if not evidence:
         st.text(empty_evidence(card))
         return
-    sides = stance_labels(card)
-    groups = {heading: [] for heading in (*sides.values(), "Сторона не указана")}
+    sides = STANCES
+    groups = {heading: [] for heading in (*sides.values(), "Позиция не указана")}
     for i, item in enumerate(evidence):
-        groups[sides.get(item.get("stance"), "Сторона не указана")].append((i, item))
+        groups[sides.get(item.get("stance"), "Позиция не указана")].append((i, item))
     for heading, group in groups.items():
         if group:
             st.markdown(f"**{heading}**")
@@ -247,7 +238,7 @@ def trace_tab(card):
     gap = card.get("gap")
     if gap:
         st.text(f"Причина остановки: {adapter.INSUFFICIENT.get(gap) or adapter.INCOMPLETE.get(gap) or gap}")
-    decisions = {"keep": "Оставить", "reject": "Отклонить", "uncertain": "Под вопросом"}
+    decisions = {"keep": "оставлена", "reject": "отклонена", "uncertain": "Под вопросом"}
     for record in card.get("trace", []):
         st.text(f"Раунд {record.get('round', '—')}")
         for query in record.get("plan", {}).get("yandex", []):
@@ -257,7 +248,7 @@ def trace_tab(card):
             st.text(f"{subject} — {adapter.step_label(step)}")
         for decision in record.get("critic", []):
             code = decision.get("decision")
-            st.text(f"Решение критика: {decisions.get(code, code or '—')}\n"
+            st.text(f"Отбор цитат: {decisions.get(code, code or '—')}\n"
                     f"{decision.get('candidate_id', '')}\n{decision.get('reason', '')}")
         for item in record.get("discarded", []):
             reason = item.get("reason")
@@ -300,13 +291,13 @@ def render_card(card, number, span_note):
             if reason:
                 st.text(f"Почему: {reason}")
             if card.get("status") == "incomplete":
-                st.warning("Проверка оборвалась — агент не сделал вывод."
+                st.warning("Проверка прервалась, вывода нет."
                            + (" Цитаты ниже собраны до сбоя." if card["evidence"] else ""))
             elif category == "counterevidence":
                 against = [e for e in card["evidence"] if e.get("stance") == "refutes"]
                 detail = ("они покрывают не все его условия" if all(e.get("covers_conditions") is False for e in against)
                           else "агент не счёл их достаточными для вердикта")
-                st.warning(f"Есть цитаты против тезиса, но {detail} — проверьте вручную")
+                st.warning(f"Есть цитаты против тезиса, но {detail}. Проверьте вручную.")
             best = []
             if card.get("gap") == "conflicting_evidence":
                 best = [item for side in ("supports", "refutes")
@@ -315,9 +306,9 @@ def render_card(card, number, span_note):
                 best = [adapter.best_evidence(card)]
             if not best:
                 st.text(empty_evidence(card))
-            sides = stance_labels(card)
+            sides = STANCES
             for index, item in enumerate(best):
-                st.caption(sides.get(item.get("stance"), "Сторона не указана"))
+                st.caption(sides.get(item.get("stance"), "Позиция не указана"))
                 render_evidence(item, f"best_{number}_{index}",
                                 warn_coverage=not (category == "counterevidence" and item.get("stance") == "refutes"))
             confidence = card.get("confidence")
@@ -325,7 +316,7 @@ def render_card(card, number, span_note):
                 level = {"high": "высокая", "medium": "средняя", "low": "низкая"}.get(confidence, confidence)
                 message = f"Уверенность агента: {level}"
                 if confidence == "medium" and card.get("confidence_reason") == "direct_quote_covers_conditions":
-                    message += " — его стандартная оценка, когда найдена прямая цитата. Это не вероятность."
+                    message += " (так агент отмечает прямую цитату)."
                 st.caption(message)
         with quotes:
             evidence_tab(card, number)
@@ -337,21 +328,22 @@ def report_screen():
     report = adapter.normalize_report(state.report)
     cards = report["cards"]
     if state.example:
-        st.info(f"Сохранённый пример: настоящая проверка от {adapter.check_time(report.get('as_of'))}. "
+        st.info(f"Сохранённый пример, проверка от {adapter.format_date(report.get('as_of'))}. "
                 "Повторный запуск может дать другой результат.")
     with st.container(key="report_summary"):
         st.subheader(adapter.report_summary(report, state.report_text), anchor=False)
     if cards and not any(card.get("kind") == "fact" for card in cards):
-        st.info("Проверяемых фактов агент не нашёл — ничего не проверено. Прочитайте текст сами.")
+        st.info("Агент не нашёл в тексте проверяемых фактов.")
     status = report.get("status")
     interrupted = [card for card in cards if card.get("status") == "incomplete"]
     needs_retry = status != "completed" or bool(interrupted)
     rejected_keys = bool(interrupted) and all(adapter.search_failure(card) in ("http_401", "http_403")
                                               for card in interrupted)
     show_retry = needs_retry and not state.example and not rejected_keys
-    message = retry = st
     if cards and show_retry:
         message, retry = st.columns([3, 1])
+    else:
+        message, retry = st, st
     if cards and needs_retry:
         message.warning(adapter.report_label(report, state.report_text))
     if state.error:
@@ -376,18 +368,18 @@ def report_screen():
         try:
             render_card(card, number, omitted.get(number))
         except Exception as exc:
-            runtime.log_event(runtime.log_directory(), filename, card_index=number - 1, error_code=type(exc).__name__)
+            runtime.log_event(runtime.log_directory(), state.params.get("run_id"), card_index=number - 1, error_code=type(exc).__name__)
             st.error(f"{number}. Карточку не удалось показать")
     reading_guide()
     with st.expander("Для разработчиков"):
         st.caption("Параметры запуска")
         publication = state.report_date
         st.text(f"Дата публикации: {publication or 'не указана'}\n"
-                f"Время проверки: {adapter.check_time(report.get('as_of'))}\n"
+                f"Время проверки: {adapter.format_date(report.get('as_of'))}\n"
                 f"Максимум раундов: {report.get('max_rounds', '—')}\n"
                 f"Настроенные ветки: {', '.join(report.get('search_branches', [])) or '—'}\n"
                 f"Сайты: {', '.join(state.params.get('hosts', [])) or '—'}\n"
-                f"Вызовов модели: {state.params.get('model_calls', '—')}\nTelegram не использовался.")
+                f"Вызовов модели: {state.params.get('model_calls', '—')}")
         st.download_button("Скачать JSON", json.dumps(state.report, ensure_ascii=False, indent=2),
                            file_name=f"{filename}.json", mime="application/json", on_click="ignore")
 
@@ -413,8 +405,6 @@ def main():
     for key, default in (("phase", "input"), ("running", None), ("shown_job", None), ("text", ""), ("published_at", None),
                          ("report_number", 0), ("error", None)):
         state.setdefault(key, default)
-    if state.phase == "report" and "report_date" not in state:
-        state.report_date = state.params.get("published_at", state.published_at)
     if state.running is not None:
         wait_for_report()
     if state.phase == "report":

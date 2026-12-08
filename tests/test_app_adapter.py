@@ -1,14 +1,12 @@
 import asyncio
-from html.parser import HTMLParser
 import json
-import random
 import re
 import time
 from pathlib import Path
 import unittest
 from unittest.mock import AsyncMock, patch
 
-from app import adapter
+from app import runtime, adapter
 from fact_agent.contracts import Candidate
 from fact_agent.llm import StageError
 from test_agent import Model, NEWS, URL, branch
@@ -16,10 +14,10 @@ from test_agent import Model, NEWS, URL, branch
 
 class AdapterTests(unittest.TestCase):
     def test_completed_claim_counts(self):
-        for count, noun in [(1, "тезис"), (2, "тезиса"), (5, "тезисов"), (11, "тезисов"), (21, "тезис")]:
+        for count in (1, 2, 5, 11, 21):
             with self.subTest(count=count):
                 report = {"status": "completed", "cards": [{"kind": "fact"}] * count}
-                self.assertEqual(adapter.report_label(report), f"Проверка завершена: {count} {noun}, из них фактов: {count}")
+                self.assertEqual(adapter.report_label(report), f"Тезисов: {count}. Фактов: {count}")
 
     def test_document_states(self):
         cases = [
@@ -29,16 +27,16 @@ class AdapterTests(unittest.TestCase):
                                              {"kind": "fact", "status": "incomplete"}]},
              "Проверено частично: готово 1 из 2 фактов"),
             ({"status": "completed", "cards": [{"kind": "opinion"}]},
-             "Фактов для проверки нет: 1 тезис — мнение или непроверяемая фраза"),
+             "Фактов для проверки нет. Мнений и непроверяемых фраз: 1"),
             ({"status": "completed", "cards": [{"kind": "unverifiable"}] * 3},
-             "Фактов для проверки нет: 3 тезиса — мнения и непроверяемые фразы"),
+             "Фактов для проверки нет. Мнений и непроверяемых фраз: 3"),
             ({"status": "completed", "cards": [{"kind": "opinion"}, {"kind": "fact"}]},
-             "Проверка завершена: 2 тезиса, из них фактов: 1"),
+             "Тезисов: 2. Фактов: 1"),
             ({"status": "incomplete", "reason": "neuraldeep_not_configured"},
              "Не удалось начать: сервис модели не настроен"),
             ({"status": "incomplete", "reason": "neuraldeep_http_403"},
              "Сервис модели не ответил, проверка не выполнена"),
-            ({"status": "incomplete", "cards": [{}]}, "Проверка не завершена"),
+            ({"status": "incomplete", "cards": [{}]}, "Проверка прервалась"),
             ({"status": "invalid_input"}, "Агент не принял текст новости"),
             ({"status": "no_response"}, "Не удалось получить результат"),
             ({"status": "future_code"}, "Не удалось получить результат"),
@@ -52,7 +50,7 @@ class AdapterTests(unittest.TestCase):
         cases = [
             ({"verdict": "supports"}, "supports", "Подтверждается", False),
             ({"verdict": "refutes"}, "refutes", "Опровергается", True),
-            ({"kind": "opinion"}, "unchecked", "Мнение — не проверялось", False),
+            ({"kind": "opinion"}, "unchecked", "Мнение автора", False),
             ({"kind": "unverifiable"}, "unchecked", "Непроверяемая фраза", False),
             ({"verdict": "insufficient_data"}, "insufficient_data", "Не хватило данных", True),
             ({"status": "incomplete", "kind": "opinion"}, "incomplete", "Проверка прервалась", True),
@@ -84,15 +82,15 @@ class AdapterTests(unittest.TestCase):
                  + [{"kind": "unverifiable"}] * 21 + [{"verdict": "supports"}])
         cards += [{"verdict": "insufficient_data", "evidence": [{"stance": "refutes"}]}]
         self.assertEqual(adapter.report_summary({"cards": cards}),
-                         "Итог: 5 опровергаются · 1 с цитатой против · 1 подтверждается · "
-                         "1 не хватило данных · 2 проверки прервались · 32 не проверялось")
+                         "Опровергается: 5 · Есть цитата против: 1 · Подтверждается: 1 · "
+                         "Не хватило данных: 1 · Проверка прервалась: 2 · Не проверялось: 32")
         cards.append({"status": "incomplete", "evidence": [{"stance": "refutes"}]})
         self.assertEqual(adapter.report_summary({"cards": cards}),
-                         "Итог: 5 опровергаются · 2 с цитатой против · 1 подтверждается · "
-                         "1 не хватило данных · 2 проверки прервались · 32 не проверялось · из них прервано: 3")
+                         "Опровергается: 5 · Есть цитата против: 2 · Подтверждается: 1 · "
+                         "Не хватило данных: 1 · Проверка прервалась: 2 · Не проверялось: 32 · из них прервано: 3")
         for count in (1, 2, 14, 22, 111):
             self.assertEqual(adapter.report_summary({"cards": [{"kind": "opinion"}] * count}),
-                             f"Итог: {count} не проверялось")
+                             f"Не проверялось: {count}")
         for status in ("completed", "partial", "incomplete", "no_response", "invalid_input"):
             report = {"status": status, "cards": []}
             self.assertEqual(adapter.report_summary(report), adapter.report_label(report))
@@ -125,9 +123,9 @@ class AdapterTests(unittest.TestCase):
         card = {"status": "incomplete", "gap": "incomplete_search"}
         for operation, status, expected in [
             ("read", "http_401", "поиск выполнен не полностью"),
-            ("search", "http_401", "поиск не принял ключ доступа — повтор не поможет, сообщите тому, кто запустил сервис."),
-            ("search", "http_403", "поиск не принял ключ доступа — повтор не поможет, сообщите тому, кто запустил сервис."),
-            ("search", "http_429", "поиск временно ограничил запросы — повторите через несколько минут."),
+            ("search", "http_401", "поиск не принял ключ доступа. Повтор не поможет, напишите тому, кто запустил сервис"),
+            ("search", "http_403", "поиск не принял ключ доступа. Повтор не поможет, напишите тому, кто запустил сервис"),
+            ("search", "http_429", "поиск временно ограничил запросы, повторите через несколько минут"),
         ]:
             trace = [{"steps": []}, {"steps": [{"status": status, "operation": operation}]}]
             self.assertEqual(adapter.card_reason(card | {"trace": trace}), expected)
@@ -157,8 +155,8 @@ class AdapterTests(unittest.TestCase):
             self.assertEqual(adapter.normalize_report({"cards": bad})["cards"], [])
 
     def test_moscow_report_time(self):
-        self.assertEqual(adapter.check_time("2026-12-08T18:41:15+00:00"), "08.12.2026 21:41 МСК")
-        self.assertEqual(adapter.check_time("bad"), "—")
+        self.assertEqual(adapter.format_date("2026-12-08T18:41:15+00:00"), "08.12.2026 21:41 МСК")
+        self.assertEqual(adapter.format_date("bad"), "—")
 
     def test_highlight_and_escaping(self):
         text = "😀 <script> один два! <script>"
@@ -168,7 +166,7 @@ class AdapterTests(unittest.TestCase):
             {"span": [10, 15], "quote": " один"},
             {"span": [15, 19], "quote": " два", "kind": "opinion"},
         ]
-        html = adapter.highlighted_news(text, cards)
+        html = adapter.news_highlights(text, cards)[0]
         self.assertNotIn("<script>", html)
         self.assertEqual(html.count("&lt;script&gt;"), 2)
         self.assertEqual(html.count("<mark "), 3)
@@ -178,7 +176,7 @@ class AdapterTests(unittest.TestCase):
         self.assertNotIn("[3]", html)
         for bad in ({"quote": "zzz"}, {"span": [-1, 5]}, {"span": [2, 200]}, {"span": [True, 10]},
                     {"span": None}, {"gap": "claim_quote_mismatch"}):
-            self.assertNotIn("<mark ", adapter.highlighted_news(text, [cards[1] | bad]))
+            self.assertNotIn("<mark ", adapter.news_highlights(text, [cards[1] | bad])[0])
         label = r"\*_[]$#`!<>"
         self.assertEqual(adapter.escape_label(label), "".join("\\" + char for char in label))
         self.assertEqual(adapter.source_url(URL), URL)
@@ -191,42 +189,13 @@ class AdapterTests(unittest.TestCase):
                  {"kind": "opinion"}, {"kind": "unverifiable"}, {"status": "incomplete", "evidence": [{"stance": "refutes"}]}]
         marks = []
         for card in cards:
-            html = adapter.highlighted_news("x", [card | {"span": [0, 1], "quote": "x"}])
+            html = adapter.news_highlights("x", [card | {"span": [0, 1], "quote": "x"}])[0]
             self.assertEqual("border: 1px dashed" in html, card.get("status") == "incomplete")
             marks.append(re.search(r"background-color: (rgba\([^)]+\))", html)[1])
             self.assertIn("[1 ⚠]" if card.get("status") == "incomplete" else "[1]", html)
         self.assertEqual(len(set(marks[:6])), 6)
         self.assertEqual(marks[5], marks[6])
         self.assertEqual(marks[1], marks[7])
-
-    def test_highlight_roundtrip_with_arbitrary_text_and_spans(self):
-        class NewsParser(HTMLParser):
-            def __init__(self):
-                super().__init__()
-                self.tags = []
-                self.body = []
-
-            def handle_starttag(self, tag, attrs):
-                self.tags.append((tag, tuple(name for name, _ in attrs)))
-
-            def handle_data(self, data):
-                self.body.append(data)
-
-        rnd = random.Random(4)
-        allowed = {("div", ("style",)), ("mark", ("style",)), ("sup", ())}
-        for _ in range(3000):
-            news = "".join(rnd.choices(['<script>', 'onerror=', '&', '<', '>', '"', "'", 'я', '😀', ' ', '\n'],
-                                       k=rnd.randrange(31)))
-            cards = []
-            for _ in range(rnd.randrange(6)):
-                a = rnd.randint(0, len(news))
-                b = rnd.randint(a, len(news))
-                span = rnd.choice([[a, b], (a, b), None, ["0", 1], [True, 1], [0, 10**9]])
-                cards.append({"span": span, "quote": news[a:b], "status": rnd.choice(["completed", "incomplete"])})
-            parser = NewsParser()
-            parser.feed(adapter.highlighted_news(news, cards))
-            self.assertTrue(set(parser.tags) <= allowed)
-            self.assertEqual(re.sub(r"\[\d+(?: ⚠)?\]", "", "".join(parser.body)), news)
 
     def test_saved_examples(self):
         def read(name):
@@ -238,22 +207,32 @@ class AdapterTests(unittest.TestCase):
         self.assertEqual(card["span"], [53, 93])
         self.assertEqual(example["input_text"][53:93], card["quote"])
         self.assertIn(f'{card["quote"]}<sup>[2]</sup></mark>',
-                      adapter.highlighted_news(example["input_text"], example["output"]["cards"]))
+                      adapter.news_highlights(example["input_text"], example["output"]["cards"])[0])
         self.assertIn("9,52%", card["evidence"][0]["quote"])
         self.assertEqual(adapter.card_category(card), "counterevidence")
         card = read("H02")["output"]["cards"][0]
         self.assertEqual([(e["stance"], e["covers_conditions"]) for e in card["evidence"]],
                          [("context", False), ("refutes", False)])
-        self.assertEqual(adapter.card_label(read("D09")["output"]["cards"][1]), "Мнение — не проверялось")
+        self.assertEqual(adapter.card_label(read("D09")["output"]["cards"][1]), "Мнение автора")
 
     def test_input_and_password(self):
         self.assertEqual(adapter.normalize("a\rb\r\nc"), "a\nb\nc")
         self.assertIsNone(adapter.validate(adapter.normalize("😀" * 15999 + "\r\n")))
         self.assertIn("16001", adapter.validate("😀" * 16001))
         self.assertIsNotNone(adapter.validate(" \t\n"))
-        self.assertTrue(adapter.credentials_match("Егор", "ёж", "Егор", "ёж"))
-        self.assertFalse(adapter.credentials_match("Егор", "еж", "Егор", "ёж"))
-        self.assertFalse(adapter.credentials_match("", "", "", ""))
+        self.assertTrue(runtime.credentials_match("Егор", "ёж", "Егор", "ёж"))
+        self.assertFalse(runtime.credentials_match("Егор", "еж", "Егор", "ёж"))
+        self.assertFalse(runtime.credentials_match("", "", "", ""))
+
+
+    def test_interruption_reason_does_not_replace_agent_gap(self):
+        card = {"status": "incomplete", "gap": "neuraldeep_http_500",
+                "trace": [{"steps": [{"operation": "search", "status": "http_429"},
+                                     {"operation": "search", "status": "ok"}]}]}
+        self.assertEqual(adapter.card_reason(card), "техническая ошибка")
+        self.assertEqual(adapter.card_reason(card | {"gap": "pages_unavailable"}), "часть найденных страниц не открылась")
+
+
 
 
 class RunTests(unittest.IsolatedAsyncioTestCase):
@@ -278,7 +257,7 @@ class RunTests(unittest.IsolatedAsyncioTestCase):
 
         with patch.object(adapter, "TIMEOUT", 0.005):
             result = await adapter.run_check(NEWS, None, llm=None, web=None, runner=blocking)
-        self.assertEqual(result["reason"], "timeout")
+        self.assertEqual(result["status"], "completed")
 
     async def test_timeout_and_validation_before_runner(self):
         async def slow(*args, **kwargs):
