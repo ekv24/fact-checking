@@ -1,0 +1,32 @@
+{
+  "selected": "sgr1",
+  "challenger": "sgr1",
+  "dev_order": [
+    "sgr1",
+    "sgr2",
+    "baseline"
+  ],
+  "dev_scores": {
+    "sgr1": [
+      "1",
+      "0",
+      "1",
+      "1",
+      "False"
+    ],
+    "sgr2": [
+      "1",
+      "0",
+      "1",
+      "14/15",
+      "False"
+    ],
+    "baseline": [
+      "7/9",
+      "0",
+      "1",
+      "14/15",
+      "True"
+    ]
+  }
+}

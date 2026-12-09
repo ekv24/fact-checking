@@ -1,6 +1,8 @@
 # Local discovery history; team-facing conclusions live in research/.
 .scratch/problem-user/
 .scratch/roast/
+.scratch/data-eval/
+.scratch/search-report/
 
 # Local environment and credentials
 .DS_Store
@@ -11,3 +13,6 @@
 __pycache__/
 *.py[cod]
 node_modules/
+.telegram/
+*.session
+*.session-*

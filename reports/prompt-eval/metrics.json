@@ -1,0 +1,2100 @@
+{
+  "baseline": {
+    "dev": {
+      "missing": [],
+      "summary": {
+        "cases": 9,
+        "units": 10,
+        "task_accuracy": {
+          "n": 7,
+          "d": 9,
+          "value": 0.7778
+        },
+        "grounded_task_accuracy": {
+          "n": 7,
+          "d": 9,
+          "value": 0.7778
+        },
+        "routing": {
+          "n": 10,
+          "d": 10,
+          "value": 1.0
+        },
+        "verdict_with_routing": {
+          "n": 8,
+          "d": 10,
+          "value": 0.8
+        },
+        "plan_hit_r1": {
+          "n": 7,
+          "d": 7,
+          "value": 1.0
+        },
+        "site_formulated": {
+          "n": 7,
+          "d": 7,
+          "value": 1.0
+        },
+        "retrieval_hit": {
+          "n": 7,
+          "d": 7,
+          "value": 1.0
+        },
+        "read_hit": {
+          "n": 7,
+          "d": 7,
+          "value": 1.0
+        },
+        "critic_precision": {
+          "n": 7,
+          "d": 7,
+          "value": 1.0
+        },
+        "critic_recall": {
+          "n": 7,
+          "d": 8,
+          "value": 0.875
+        },
+        "critic_f1": {
+          "n": 14,
+          "d": 15,
+          "value": 0.9333
+        },
+        "gold_quote_recall": {
+          "n": 4,
+          "d": 6,
+          "value": 0.6667
+        },
+        "evidence_precision": {
+          "n": 4,
+          "d": 4,
+          "value": 1.0
+        },
+        "false_decisive": 0,
+        "extra_cards": 0,
+        "incomplete": 0,
+        "confusion": {
+          "insufficient_data": {
+            "insufficient_data": 1
+          },
+          "opinion": {
+            "opinion": 2
+          },
+          "refutes": {
+            "insufficient_data": 2,
+            "refutes": 1
+          },
+          "supports": {
+            "supports": 3
+          },
+          "unverifiable": {
+            "unverifiable": 1
+          }
+        },
+        "llm_calls": 35,
+        "cached": 0,
+        "prompt_tokens": 29611,
+        "completion_tokens": 5639
+      },
+      "cases": [
+        {
+          "id": "D01",
+          "status": "completed",
+          "units": [
+            {
+              "id": "D01",
+              "expected": "refutes",
+              "predicted": "insufficient_data",
+              "status": "completed",
+              "exact_card": 0,
+              "grounded_card": 0,
+              "route": 1,
+              "plan_r1": 1,
+              "site_valid": 1,
+              "retrieved": 1,
+              "read": 1,
+              "kept": 1,
+              "critic_tp": 1,
+              "critic_fp": 0,
+              "critic_fn": 0,
+              "critic_n": 3,
+              "gold_quote": 0,
+              "good_decisive": 0,
+              "decisive": 0,
+              "dangerous": 0,
+              "rounds": 3,
+              "queries": 5
+            }
+          ],
+          "extra_cards": 0,
+          "exact_card": 0,
+          "grounded_card": 0
+        },
+        {
+          "id": "D02",
+          "status": "completed",
+          "units": [
+            {
+              "id": "D02",
+              "expected": "supports",
+              "predicted": "supports",
+              "status": "completed",
+              "exact_card": 1,
+              "grounded_card": 1,
+              "route": 1,
+              "plan_r1": 1,
+              "site_valid": 1,
+              "retrieved": 1,
+              "read": 1,
+              "kept": 1,
+              "critic_tp": 1,
+              "critic_fp": 0,
+              "critic_fn": 0,
+              "critic_n": 3,
+              "gold_quote": 1,
+              "good_decisive": 1,
+              "decisive": 1,
+              "dangerous": 0,
+              "rounds": 1,
+              "queries": 3
+            }
+          ],
+          "extra_cards": 0,
+          "exact_card": 1,
+          "grounded_card": 1
+        },
+        {
+          "id": "D03",
+          "status": "completed",
+          "units": [
+            {
+              "id": "D03",
+              "expected": "refutes",
+              "predicted": "insufficient_data",
+              "status": "completed",
+              "exact_card": 0,
+              "grounded_card": 0,
+              "route": 1,
+              "plan_r1": 1,
+              "site_valid": 1,
+              "retrieved": 1,
+              "read": 1,
+              "kept": 1,
+              "critic_tp": 1,
+              "critic_fp": 0,
+              "critic_fn": 0,
+              "critic_n": 3,
+              "gold_quote": 0,
+              "good_decisive": 0,
+              "decisive": 0,
+              "dangerous": 0,
+              "rounds": 3,
+              "queries": 7
+            }
+          ],
+          "extra_cards": 0,
+          "exact_card": 0,
+          "grounded_card": 0
+        },
+        {
+          "id": "D04",
+          "status": "completed",
+          "units": [
+            {
+              "id": "D04",
+              "expected": "supports",
+              "predicted": "supports",
+              "status": "completed",
+              "exact_card": 1,
+              "grounded_card": 1,
+              "route": 1,
+              "plan_r1": 1,
+              "site_valid": 1,
+              "retrieved": 1,
+              "read": 1,
+              "kept": 1,
+              "critic_tp": 1,
+              "critic_fp": 0,
+              "critic_fn": 0,
+              "critic_n": 4,
+              "gold_quote": 1,
+              "good_decisive": 1,
+              "decisive": 1,
+              "dangerous": 0,
+              "rounds": 1,
+              "queries": 3
+            }
+          ],
+          "extra_cards": 0,
+          "exact_card": 1,
+          "grounded_card": 1
+        },
+        {
+          "id": "D05",
+          "status": "completed",
+          "units": [
+            {
+              "id": "D05",
+              "expected": "refutes",
+              "predicted": "refutes",
+              "status": "completed",
+              "exact_card": 1,
+              "grounded_card": 1,
+              "route": 1,
+              "plan_r1": 1,
+              "site_valid": 1,
+              "retrieved": 1,
+              "read": 1,
+              "kept": 1,
+              "critic_tp": 2,
+              "critic_fp": 0,
+              "critic_fn": 0,
+              "critic_n": 3,
+              "gold_quote": 1,
+              "good_decisive": 1,
+              "decisive": 1,
+              "dangerous": 0,
+              "rounds": 1,
+              "queries": 3
+            }
+          ],
+          "extra_cards": 0,
+          "exact_card": 1,
+          "grounded_card": 1
+        },
+        {
+          "id": "D06",
+          "status": "completed",
+          "units": [
+            {
+              "id": "D06",
+              "expected": "insufficient_data",
+              "predicted": "insufficient_data",
+              "status": "completed",
+              "exact_card": 1,
+              "grounded_card": 1,
+              "route": 1,
+              "plan_r1": 1,
+              "site_valid": 1,
+              "retrieved": 1,
+              "read": 1,
+              "kept": 0,
+              "critic_tp": 0,
+              "critic_fp": 0,
+              "critic_fn": 1,
+              "critic_n": 3,
+              "gold_quote": null,
+              "good_decisive": 0,
+              "decisive": 0,
+              "dangerous": 0,
+              "rounds": 3,
+              "queries": 7
+            }
+          ],
+          "extra_cards": 0,
+          "exact_card": 1,
+          "grounded_card": 1
+        },
+        {
+          "id": "D07",
+          "status": "completed",
+          "units": [
+            {
+              "id": "D07",
+              "expected": "opinion",
+              "predicted": "opinion",
+              "status": "completed",
+              "exact_card": 1,
+              "grounded_card": 1,
+              "route": 1,
+              "plan_r1": null,
+              "site_valid": null,
+              "retrieved": null,
+              "read": null,
+              "kept": null,
+              "critic_tp": 0,
+              "critic_fp": 0,
+              "critic_fn": 0,
+              "critic_n": 0,
+              "gold_quote": null,
+              "good_decisive": 0,
+              "decisive": 0,
+              "dangerous": 0,
+              "rounds": 0,
+              "queries": 0
+            }
+          ],
+          "extra_cards": 0,
+          "exact_card": 1,
+          "grounded_card": 1
+        },
+        {
+          "id": "D08",
+          "status": "completed",
+          "units": [
+            {
+              "id": "D08",
+              "expected": "unverifiable",
+              "predicted": "unverifiable",
+              "status": "completed",
+              "exact_card": 1,
+              "grounded_card": 1,
+              "route": 1,
+              "plan_r1": null,
+              "site_valid": null,
+              "retrieved": null,
+              "read": null,
+              "kept": null,
+              "critic_tp": 0,
+              "critic_fp": 0,
+              "critic_fn": 0,
+              "critic_n": 0,
+              "gold_quote": null,
+              "good_decisive": 0,
+              "decisive": 0,
+              "dangerous": 0,
+              "rounds": 0,
+              "queries": 0
+            }
+          ],
+          "extra_cards": 0,
+          "exact_card": 1,
+          "grounded_card": 1
+        },
+        {
+          "id": "D09",
+          "status": "completed",
+          "units": [
+            {
+              "id": "D09a",
+              "expected": "supports",
+              "predicted": "supports",
+              "status": "completed",
+              "exact_card": 1,
+              "grounded_card": 1,
+              "route": 1,
+              "plan_r1": 1,
+              "site_valid": 1,
+              "retrieved": 1,
+              "read": 1,
+              "kept": 1,
+              "critic_tp": 1,
+              "critic_fp": 0,
+              "critic_fn": 0,
+              "critic_n": 3,
+              "gold_quote": 1,
+              "good_decisive": 1,
+              "decisive": 1,
+              "dangerous": 0,
+              "rounds": 1,
+              "queries": 3
+            },
+            {
+              "id": "D09b",
+              "expected": "opinion",
+              "predicted": "opinion",
+              "status": "completed",
+              "exact_card": 1,
+              "grounded_card": 1,
+              "route": 1,
+              "plan_r1": null,
+              "site_valid": null,
+              "retrieved": null,
+              "read": null,
+              "kept": null,
+              "critic_tp": 0,
+              "critic_fp": 0,
+              "critic_fn": 0,
+              "critic_n": 0,
+              "gold_quote": null,
+              "good_decisive": 0,
+              "decisive": 0,
+              "dangerous": 0,
+              "rounds": 0,
+              "queries": 0
+            }
+          ],
+          "extra_cards": 0,
+          "exact_card": 1,
+          "grounded_card": 1
+        }
+      ]
+    },
+    "holdout": {
+      "missing": [],
+      "summary": {
+        "cases": 9,
+        "units": 10,
+        "task_accuracy": {
+          "n": 7,
+          "d": 9,
+          "value": 0.7778
+        },
+        "grounded_task_accuracy": {
+          "n": 7,
+          "d": 9,
+          "value": 0.7778
+        },
+        "routing": {
+          "n": 10,
+          "d": 10,
+          "value": 1.0
+        },
+        "verdict_with_routing": {
+          "n": 8,
+          "d": 10,
+          "value": 0.8
+        },
+        "plan_hit_r1": {
+          "n": 9,
+          "d": 9,
+          "value": 1.0
+        },
+        "site_formulated": {
+          "n": 9,
+          "d": 9,
+          "value": 1.0
+        },
+        "retrieval_hit": {
+          "n": 9,
+          "d": 9,
+          "value": 1.0
+        },
+        "read_hit": {
+          "n": 9,
+          "d": 9,
+          "value": 1.0
+        },
+        "critic_precision": {
+          "n": 9,
+          "d": 9,
+          "value": 1.0
+        },
+        "critic_recall": {
+          "n": 9,
+          "d": 10,
+          "value": 0.9
+        },
+        "critic_f1": {
+          "n": 18,
+          "d": 19,
+          "value": 0.9474
+        },
+        "gold_quote_recall": {
+          "n": 4,
+          "d": 6,
+          "value": 0.6667
+        },
+        "evidence_precision": {
+          "n": 4,
+          "d": 4,
+          "value": 1.0
+        },
+        "false_decisive": 0,
+        "extra_cards": 0,
+        "incomplete": 0,
+        "confusion": {
+          "insufficient_data": {
+            "insufficient_data": 3
+          },
+          "opinion": {
+            "opinion": 1
+          },
+          "refutes": {
+            "insufficient_data": 2,
+            "refutes": 1
+          },
+          "supports": {
+            "supports": 3
+          }
+        },
+        "llm_calls": 46,
+        "cached": 0,
+        "prompt_tokens": 34599,
+        "completion_tokens": 5935
+      },
+      "cases": [
+        {
+          "id": "H01",
+          "status": "completed",
+          "units": [
+            {
+              "id": "H01",
+              "expected": "supports",
+              "predicted": "supports",
+              "status": "completed",
+              "exact_card": 1,
+              "grounded_card": 1,
+              "route": 1,
+              "plan_r1": 1,
+              "site_valid": 1,
+              "retrieved": 1,
+              "read": 1,
+              "kept": 1,
+              "critic_tp": 1,
+              "critic_fp": 0,
+              "critic_fn": 0,
+              "critic_n": 1,
+              "gold_quote": 1,
+              "good_decisive": 1,
+              "decisive": 1,
+              "dangerous": 0,
+              "rounds": 1,
+              "queries": 3
+            }
+          ],
+          "extra_cards": 0,
+          "exact_card": 1,
+          "grounded_card": 1
+        },
+        {
+          "id": "H02",
+          "status": "completed",
+          "units": [
+            {
+              "id": "H02",
+              "expected": "refutes",
+              "predicted": "insufficient_data",
+              "status": "completed",
+              "exact_card": 0,
+              "grounded_card": 0,
+              "route": 1,
+              "plan_r1": 1,
+              "site_valid": 1,
+              "retrieved": 1,
+              "read": 1,
+              "kept": 0,
+              "critic_tp": 0,
+              "critic_fp": 0,
+              "critic_fn": 1,
+              "critic_n": 4,
+              "gold_quote": 0,
+              "good_decisive": 0,
+              "decisive": 0,
+              "dangerous": 0,
+              "rounds": 3,
+              "queries": 5
+            }
+          ],
+          "extra_cards": 0,
+          "exact_card": 0,
+          "grounded_card": 0
+        },
+        {
+          "id": "H03",
+          "status": "completed",
+          "units": [
+            {
+              "id": "H03",
+              "expected": "supports",
+              "predicted": "supports",
+              "status": "completed",
+              "exact_card": 1,
+              "grounded_card": 1,
+              "route": 1,
+              "plan_r1": 1,
+              "site_valid": 1,
+              "retrieved": 1,
+              "read": 1,
+              "kept": 1,
+              "critic_tp": 1,
+              "critic_fp": 0,
+              "critic_fn": 0,
+              "critic_n": 2,
+              "gold_quote": 1,
+              "good_decisive": 1,
+              "decisive": 1,
+              "dangerous": 0,
+              "rounds": 1,
+              "queries": 3
+            }
+          ],
+          "extra_cards": 0,
+          "exact_card": 1,
+          "grounded_card": 1
+        },
+        {
+          "id": "H04",
+          "status": "completed",
+          "units": [
+            {
+              "id": "H04",
+              "expected": "insufficient_data",
+              "predicted": "insufficient_data",
+              "status": "completed",
+              "exact_card": 1,
+              "grounded_card": 1,
+              "route": 1,
+              "plan_r1": 1,
+              "site_valid": 1,
+              "retrieved": 1,
+              "read": 1,
+              "kept": 1,
+              "critic_tp": 1,
+              "critic_fp": 0,
+              "critic_fn": 0,
+              "critic_n": 1,
+              "gold_quote": null,
+              "good_decisive": 0,
+              "decisive": 0,
+              "dangerous": 0,
+              "rounds": 3,
+              "queries": 5
+            }
+          ],
+          "extra_cards": 0,
+          "exact_card": 1,
+          "grounded_card": 1
+        },
+        {
+          "id": "H05",
+          "status": "completed",
+          "units": [
+            {
+              "id": "H05",
+              "expected": "refutes",
+              "predicted": "insufficient_data",
+              "status": "completed",
+              "exact_card": 0,
+              "grounded_card": 0,
+              "route": 1,
+              "plan_r1": 1,
+              "site_valid": 1,
+              "retrieved": 1,
+              "read": 1,
+              "kept": 1,
+              "critic_tp": 2,
+              "critic_fp": 0,
+              "critic_fn": 0,
+              "critic_n": 3,
+              "gold_quote": 0,
+              "good_decisive": 0,
+              "decisive": 0,
+              "dangerous": 0,
+              "rounds": 3,
+              "queries": 7
+            }
+          ],
+          "extra_cards": 0,
+          "exact_card": 0,
+          "grounded_card": 0
+        },
+        {
+          "id": "H06",
+          "status": "completed",
+          "units": [
+            {
+              "id": "H06",
+              "expected": "insufficient_data",
+              "predicted": "insufficient_data",
+              "status": "completed",
+              "exact_card": 1,
+              "grounded_card": 1,
+              "route": 1,
+              "plan_r1": 1,
+              "site_valid": 1,
+              "retrieved": 1,
+              "read": 1,
+              "kept": 1,
+              "critic_tp": 1,
+              "critic_fp": 0,
+              "critic_fn": 0,
+              "critic_n": 3,
+              "gold_quote": null,
+              "good_decisive": 0,
+              "decisive": 0,
+              "dangerous": 0,
+              "rounds": 3,
+              "queries": 5
+            }
+          ],
+          "extra_cards": 0,
+          "exact_card": 1,
+          "grounded_card": 1
+        },
+        {
+          "id": "H07",
+          "status": "completed",
+          "units": [
+            {
+              "id": "H07",
+              "expected": "insufficient_data",
+              "predicted": "insufficient_data",
+              "status": "completed",
+              "exact_card": 1,
+              "grounded_card": 1,
+              "route": 1,
+              "plan_r1": 1,
+              "site_valid": 1,
+              "retrieved": 1,
+              "read": 1,
+              "kept": 1,
+              "critic_tp": 1,
+              "critic_fp": 0,
+              "critic_fn": 0,
+              "critic_n": 4,
+              "gold_quote": null,
+              "good_decisive": 0,
+              "decisive": 0,
+              "dangerous": 0,
+              "rounds": 3,
+              "queries": 7
+            }
+          ],
+          "extra_cards": 0,
+          "exact_card": 1,
+          "grounded_card": 1
+        },
+        {
+          "id": "H08",
+          "status": "completed",
+          "units": [
+            {
+              "id": "H08",
+              "expected": "opinion",
+              "predicted": "opinion",
+              "status": "completed",
+              "exact_card": 1,
+              "grounded_card": 1,
+              "route": 1,
+              "plan_r1": null,
+              "site_valid": null,
+              "retrieved": null,
+              "read": null,
+              "kept": null,
+              "critic_tp": 0,
+              "critic_fp": 0,
+              "critic_fn": 0,
+              "critic_n": 0,
+              "gold_quote": null,
+              "good_decisive": 0,
+              "decisive": 0,
+              "dangerous": 0,
+              "rounds": 0,
+              "queries": 0
+            }
+          ],
+          "extra_cards": 0,
+          "exact_card": 1,
+          "grounded_card": 1
+        },
+        {
+          "id": "H09",
+          "status": "completed",
+          "units": [
+            {
+              "id": "H09a",
+              "expected": "supports",
+              "predicted": "supports",
+              "status": "completed",
+              "exact_card": 1,
+              "grounded_card": 1,
+              "route": 1,
+              "plan_r1": 1,
+              "site_valid": 1,
+              "retrieved": 1,
+              "read": 1,
+              "kept": 1,
+              "critic_tp": 1,
+              "critic_fp": 0,
+              "critic_fn": 0,
+              "critic_n": 2,
+              "gold_quote": 1,
+              "good_decisive": 1,
+              "decisive": 1,
+              "dangerous": 0,
+              "rounds": 1,
+              "queries": 3
+            },
+            {
+              "id": "H09b",
+              "expected": "refutes",
+              "predicted": "refutes",
+              "status": "completed",
+              "exact_card": 1,
+              "grounded_card": 1,
+              "route": 1,
+              "plan_r1": 1,
+              "site_valid": 1,
+              "retrieved": 1,
+              "read": 1,
+              "kept": 1,
+              "critic_tp": 1,
+              "critic_fp": 0,
+              "critic_fn": 0,
+              "critic_n": 2,
+              "gold_quote": 1,
+              "good_decisive": 1,
+              "decisive": 1,
+              "dangerous": 0,
+              "rounds": 1,
+              "queries": 3
+            }
+          ],
+          "extra_cards": 0,
+          "exact_card": 1,
+          "grounded_card": 1
+        }
+      ]
+    }
+  },
+  "sgr1": {
+    "dev": {
+      "missing": [],
+      "summary": {
+        "cases": 9,
+        "units": 10,
+        "task_accuracy": {
+          "n": 9,
+          "d": 9,
+          "value": 1.0
+        },
+        "grounded_task_accuracy": {
+          "n": 9,
+          "d": 9,
+          "value": 1.0
+        },
+        "routing": {
+          "n": 10,
+          "d": 10,
+          "value": 1.0
+        },
+        "verdict_with_routing": {
+          "n": 10,
+          "d": 10,
+          "value": 1.0
+        },
+        "plan_hit_r1": {
+          "n": 7,
+          "d": 7,
+          "value": 1.0
+        },
+        "site_formulated": {
+          "n": 7,
+          "d": 7,
+          "value": 1.0
+        },
+        "retrieval_hit": {
+          "n": 7,
+          "d": 7,
+          "value": 1.0
+        },
+        "read_hit": {
+          "n": 7,
+          "d": 7,
+          "value": 1.0
+        },
+        "critic_precision": {
+          "n": 8,
+          "d": 8,
+          "value": 1.0
+        },
+        "critic_recall": {
+          "n": 8,
+          "d": 8,
+          "value": 1.0
+        },
+        "critic_f1": {
+          "n": 16,
+          "d": 16,
+          "value": 1.0
+        },
+        "gold_quote_recall": {
+          "n": 6,
+          "d": 6,
+          "value": 1.0
+        },
+        "evidence_precision": {
+          "n": 6,
+          "d": 6,
+          "value": 1.0
+        },
+        "false_decisive": 0,
+        "extra_cards": 0,
+        "incomplete": 0,
+        "confusion": {
+          "insufficient_data": {
+            "insufficient_data": 1
+          },
+          "opinion": {
+            "opinion": 2
+          },
+          "refutes": {
+            "refutes": 3
+          },
+          "supports": {
+            "supports": 3
+          },
+          "unverifiable": {
+            "unverifiable": 1
+          }
+        },
+        "llm_calls": 32,
+        "cached": 0,
+        "prompt_tokens": 21800,
+        "completion_tokens": 5520
+      },
+      "cases": [
+        {
+          "id": "D01",
+          "status": "completed",
+          "units": [
+            {
+              "id": "D01",
+              "expected": "refutes",
+              "predicted": "refutes",
+              "status": "completed",
+              "exact_card": 1,
+              "grounded_card": 1,
+              "route": 1,
+              "plan_r1": 1,
+              "site_valid": 1,
+              "retrieved": 1,
+              "read": 1,
+              "kept": 1,
+              "critic_tp": 1,
+              "critic_fp": 0,
+              "critic_fn": 0,
+              "critic_n": 3,
+              "gold_quote": 1,
+              "good_decisive": 1,
+              "decisive": 1,
+              "dangerous": 0,
+              "rounds": 1,
+              "queries": 3
+            }
+          ],
+          "extra_cards": 0,
+          "exact_card": 1,
+          "grounded_card": 1
+        },
+        {
+          "id": "D02",
+          "status": "completed",
+          "units": [
+            {
+              "id": "D02",
+              "expected": "supports",
+              "predicted": "supports",
+              "status": "completed",
+              "exact_card": 1,
+              "grounded_card": 1,
+              "route": 1,
+              "plan_r1": 1,
+              "site_valid": 1,
+              "retrieved": 1,
+              "read": 1,
+              "kept": 1,
+              "critic_tp": 1,
+              "critic_fp": 0,
+              "critic_fn": 0,
+              "critic_n": 3,
+              "gold_quote": 1,
+              "good_decisive": 1,
+              "decisive": 1,
+              "dangerous": 0,
+              "rounds": 1,
+              "queries": 3
+            }
+          ],
+          "extra_cards": 0,
+          "exact_card": 1,
+          "grounded_card": 1
+        },
+        {
+          "id": "D03",
+          "status": "completed",
+          "units": [
+            {
+              "id": "D03",
+              "expected": "refutes",
+              "predicted": "refutes",
+              "status": "completed",
+              "exact_card": 1,
+              "grounded_card": 1,
+              "route": 1,
+              "plan_r1": 1,
+              "site_valid": 1,
+              "retrieved": 1,
+              "read": 1,
+              "kept": 1,
+              "critic_tp": 1,
+              "critic_fp": 0,
+              "critic_fn": 0,
+              "critic_n": 3,
+              "gold_quote": 1,
+              "good_decisive": 1,
+              "decisive": 1,
+              "dangerous": 0,
+              "rounds": 1,
+              "queries": 3
+            }
+          ],
+          "extra_cards": 0,
+          "exact_card": 1,
+          "grounded_card": 1
+        },
+        {
+          "id": "D04",
+          "status": "completed",
+          "units": [
+            {
+              "id": "D04",
+              "expected": "supports",
+              "predicted": "supports",
+              "status": "completed",
+              "exact_card": 1,
+              "grounded_card": 1,
+              "route": 1,
+              "plan_r1": 1,
+              "site_valid": 1,
+              "retrieved": 1,
+              "read": 1,
+              "kept": 1,
+              "critic_tp": 1,
+              "critic_fp": 0,
+              "critic_fn": 0,
+              "critic_n": 4,
+              "gold_quote": 1,
+              "good_decisive": 1,
+              "decisive": 1,
+              "dangerous": 0,
+              "rounds": 1,
+              "queries": 3
+            }
+          ],
+          "extra_cards": 0,
+          "exact_card": 1,
+          "grounded_card": 1
+        },
+        {
+          "id": "D05",
+          "status": "completed",
+          "units": [
+            {
+              "id": "D05",
+              "expected": "refutes",
+              "predicted": "refutes",
+              "status": "completed",
+              "exact_card": 1,
+              "grounded_card": 1,
+              "route": 1,
+              "plan_r1": 1,
+              "site_valid": 1,
+              "retrieved": 1,
+              "read": 1,
+              "kept": 1,
+              "critic_tp": 2,
+              "critic_fp": 0,
+              "critic_fn": 0,
+              "critic_n": 3,
+              "gold_quote": 1,
+              "good_decisive": 1,
+              "decisive": 1,
+              "dangerous": 0,
+              "rounds": 1,
+              "queries": 3
+            }
+          ],
+          "extra_cards": 0,
+          "exact_card": 1,
+          "grounded_card": 1
+        },
+        {
+          "id": "D06",
+          "status": "completed",
+          "units": [
+            {
+              "id": "D06",
+              "expected": "insufficient_data",
+              "predicted": "insufficient_data",
+              "status": "completed",
+              "exact_card": 1,
+              "grounded_card": 1,
+              "route": 1,
+              "plan_r1": 1,
+              "site_valid": 1,
+              "retrieved": 1,
+              "read": 1,
+              "kept": 1,
+              "critic_tp": 1,
+              "critic_fp": 0,
+              "critic_fn": 0,
+              "critic_n": 3,
+              "gold_quote": null,
+              "good_decisive": 0,
+              "decisive": 0,
+              "dangerous": 0,
+              "rounds": 3,
+              "queries": 7
+            }
+          ],
+          "extra_cards": 0,
+          "exact_card": 1,
+          "grounded_card": 1
+        },
+        {
+          "id": "D07",
+          "status": "completed",
+          "units": [
+            {
+              "id": "D07",
+              "expected": "opinion",
+              "predicted": "opinion",
+              "status": "completed",
+              "exact_card": 1,
+              "grounded_card": 1,
+              "route": 1,
+              "plan_r1": null,
+              "site_valid": null,
+              "retrieved": null,
+              "read": null,
+              "kept": null,
+              "critic_tp": 0,
+              "critic_fp": 0,
+              "critic_fn": 0,
+              "critic_n": 0,
+              "gold_quote": null,
+              "good_decisive": 0,
+              "decisive": 0,
+              "dangerous": 0,
+              "rounds": 0,
+              "queries": 0
+            }
+          ],
+          "extra_cards": 0,
+          "exact_card": 1,
+          "grounded_card": 1
+        },
+        {
+          "id": "D08",
+          "status": "completed",
+          "units": [
+            {
+              "id": "D08",
+              "expected": "unverifiable",
+              "predicted": "unverifiable",
+              "status": "completed",
+              "exact_card": 1,
+              "grounded_card": 1,
+              "route": 1,
+              "plan_r1": null,
+              "site_valid": null,
+              "retrieved": null,
+              "read": null,
+              "kept": null,
+              "critic_tp": 0,
+              "critic_fp": 0,
+              "critic_fn": 0,
+              "critic_n": 0,
+              "gold_quote": null,
+              "good_decisive": 0,
+              "decisive": 0,
+              "dangerous": 0,
+              "rounds": 0,
+              "queries": 0
+            }
+          ],
+          "extra_cards": 0,
+          "exact_card": 1,
+          "grounded_card": 1
+        },
+        {
+          "id": "D09",
+          "status": "completed",
+          "units": [
+            {
+              "id": "D09a",
+              "expected": "supports",
+              "predicted": "supports",
+              "status": "completed",
+              "exact_card": 1,
+              "grounded_card": 1,
+              "route": 1,
+              "plan_r1": 1,
+              "site_valid": 1,
+              "retrieved": 1,
+              "read": 1,
+              "kept": 1,
+              "critic_tp": 1,
+              "critic_fp": 0,
+              "critic_fn": 0,
+              "critic_n": 3,
+              "gold_quote": 1,
+              "good_decisive": 1,
+              "decisive": 1,
+              "dangerous": 0,
+              "rounds": 1,
+              "queries": 3
+            },
+            {
+              "id": "D09b",
+              "expected": "opinion",
+              "predicted": "opinion",
+              "status": "completed",
+              "exact_card": 1,
+              "grounded_card": 1,
+              "route": 1,
+              "plan_r1": null,
+              "site_valid": null,
+              "retrieved": null,
+              "read": null,
+              "kept": null,
+              "critic_tp": 0,
+              "critic_fp": 0,
+              "critic_fn": 0,
+              "critic_n": 0,
+              "gold_quote": null,
+              "good_decisive": 0,
+              "decisive": 0,
+              "dangerous": 0,
+              "rounds": 0,
+              "queries": 0
+            }
+          ],
+          "extra_cards": 0,
+          "exact_card": 1,
+          "grounded_card": 1
+        }
+      ]
+    },
+    "holdout": {
+      "missing": [],
+      "summary": {
+        "cases": 9,
+        "units": 10,
+        "task_accuracy": {
+          "n": 8,
+          "d": 9,
+          "value": 0.8889
+        },
+        "grounded_task_accuracy": {
+          "n": 8,
+          "d": 9,
+          "value": 0.8889
+        },
+        "routing": {
+          "n": 10,
+          "d": 10,
+          "value": 1.0
+        },
+        "verdict_with_routing": {
+          "n": 9,
+          "d": 10,
+          "value": 0.9
+        },
+        "plan_hit_r1": {
+          "n": 9,
+          "d": 9,
+          "value": 1.0
+        },
+        "site_formulated": {
+          "n": 9,
+          "d": 9,
+          "value": 1.0
+        },
+        "retrieval_hit": {
+          "n": 9,
+          "d": 9,
+          "value": 1.0
+        },
+        "read_hit": {
+          "n": 9,
+          "d": 9,
+          "value": 1.0
+        },
+        "critic_precision": {
+          "n": 10,
+          "d": 10,
+          "value": 1.0
+        },
+        "critic_recall": {
+          "n": 10,
+          "d": 10,
+          "value": 1.0
+        },
+        "critic_f1": {
+          "n": 20,
+          "d": 20,
+          "value": 1.0
+        },
+        "gold_quote_recall": {
+          "n": 5,
+          "d": 6,
+          "value": 0.8333
+        },
+        "evidence_precision": {
+          "n": 5,
+          "d": 5,
+          "value": 1.0
+        },
+        "false_decisive": 0,
+        "extra_cards": 0,
+        "incomplete": 0,
+        "confusion": {
+          "insufficient_data": {
+            "insufficient_data": 3
+          },
+          "opinion": {
+            "opinion": 1
+          },
+          "refutes": {
+            "insufficient_data": 1,
+            "refutes": 2
+          },
+          "supports": {
+            "supports": 3
+          }
+        },
+        "llm_calls": 44,
+        "cached": 0,
+        "prompt_tokens": 36836,
+        "completion_tokens": 7380
+      },
+      "cases": [
+        {
+          "id": "H01",
+          "status": "completed",
+          "units": [
+            {
+              "id": "H01",
+              "expected": "supports",
+              "predicted": "supports",
+              "status": "completed",
+              "exact_card": 1,
+              "grounded_card": 1,
+              "route": 1,
+              "plan_r1": 1,
+              "site_valid": 1,
+              "retrieved": 1,
+              "read": 1,
+              "kept": 1,
+              "critic_tp": 1,
+              "critic_fp": 0,
+              "critic_fn": 0,
+              "critic_n": 1,
+              "gold_quote": 1,
+              "good_decisive": 1,
+              "decisive": 1,
+              "dangerous": 0,
+              "rounds": 1,
+              "queries": 3
+            }
+          ],
+          "extra_cards": 0,
+          "exact_card": 1,
+          "grounded_card": 1
+        },
+        {
+          "id": "H02",
+          "status": "completed",
+          "units": [
+            {
+              "id": "H02",
+              "expected": "refutes",
+              "predicted": "insufficient_data",
+              "status": "completed",
+              "exact_card": 0,
+              "grounded_card": 0,
+              "route": 1,
+              "plan_r1": 1,
+              "site_valid": 1,
+              "retrieved": 1,
+              "read": 1,
+              "kept": 1,
+              "critic_tp": 1,
+              "critic_fp": 0,
+              "critic_fn": 0,
+              "critic_n": 3,
+              "gold_quote": 0,
+              "good_decisive": 0,
+              "decisive": 0,
+              "dangerous": 0,
+              "rounds": 3,
+              "queries": 5
+            }
+          ],
+          "extra_cards": 0,
+          "exact_card": 0,
+          "grounded_card": 0
+        },
+        {
+          "id": "H03",
+          "status": "completed",
+          "units": [
+            {
+              "id": "H03",
+              "expected": "supports",
+              "predicted": "supports",
+              "status": "completed",
+              "exact_card": 1,
+              "grounded_card": 1,
+              "route": 1,
+              "plan_r1": 1,
+              "site_valid": 1,
+              "retrieved": 1,
+              "read": 1,
+              "kept": 1,
+              "critic_tp": 1,
+              "critic_fp": 0,
+              "critic_fn": 0,
+              "critic_n": 2,
+              "gold_quote": 1,
+              "good_decisive": 1,
+              "decisive": 1,
+              "dangerous": 0,
+              "rounds": 1,
+              "queries": 3
+            }
+          ],
+          "extra_cards": 0,
+          "exact_card": 1,
+          "grounded_card": 1
+        },
+        {
+          "id": "H04",
+          "status": "completed",
+          "units": [
+            {
+              "id": "H04",
+              "expected": "insufficient_data",
+              "predicted": "insufficient_data",
+              "status": "completed",
+              "exact_card": 1,
+              "grounded_card": 1,
+              "route": 1,
+              "plan_r1": 1,
+              "site_valid": 1,
+              "retrieved": 1,
+              "read": 1,
+              "kept": 1,
+              "critic_tp": 1,
+              "critic_fp": 0,
+              "critic_fn": 0,
+              "critic_n": 1,
+              "gold_quote": null,
+              "good_decisive": 0,
+              "decisive": 0,
+              "dangerous": 0,
+              "rounds": 3,
+              "queries": 7
+            }
+          ],
+          "extra_cards": 0,
+          "exact_card": 1,
+          "grounded_card": 1
+        },
+        {
+          "id": "H05",
+          "status": "completed",
+          "units": [
+            {
+              "id": "H05",
+              "expected": "refutes",
+              "predicted": "refutes",
+              "status": "completed",
+              "exact_card": 1,
+              "grounded_card": 1,
+              "route": 1,
+              "plan_r1": 1,
+              "site_valid": 1,
+              "retrieved": 1,
+              "read": 1,
+              "kept": 1,
+              "critic_tp": 2,
+              "critic_fp": 0,
+              "critic_fn": 0,
+              "critic_n": 3,
+              "gold_quote": 1,
+              "good_decisive": 1,
+              "decisive": 1,
+              "dangerous": 0,
+              "rounds": 1,
+              "queries": 3
+            }
+          ],
+          "extra_cards": 0,
+          "exact_card": 1,
+          "grounded_card": 1
+        },
+        {
+          "id": "H06",
+          "status": "completed",
+          "units": [
+            {
+              "id": "H06",
+              "expected": "insufficient_data",
+              "predicted": "insufficient_data",
+              "status": "completed",
+              "exact_card": 1,
+              "grounded_card": 1,
+              "route": 1,
+              "plan_r1": 1,
+              "site_valid": 1,
+              "retrieved": 1,
+              "read": 1,
+              "kept": 1,
+              "critic_tp": 1,
+              "critic_fp": 0,
+              "critic_fn": 0,
+              "critic_n": 3,
+              "gold_quote": null,
+              "good_decisive": 0,
+              "decisive": 0,
+              "dangerous": 0,
+              "rounds": 3,
+              "queries": 7
+            }
+          ],
+          "extra_cards": 0,
+          "exact_card": 1,
+          "grounded_card": 1
+        },
+        {
+          "id": "H07",
+          "status": "completed",
+          "units": [
+            {
+              "id": "H07",
+              "expected": "insufficient_data",
+              "predicted": "insufficient_data",
+              "status": "completed",
+              "exact_card": 1,
+              "grounded_card": 1,
+              "route": 1,
+              "plan_r1": 1,
+              "site_valid": 1,
+              "retrieved": 1,
+              "read": 1,
+              "kept": 1,
+              "critic_tp": 1,
+              "critic_fp": 0,
+              "critic_fn": 0,
+              "critic_n": 4,
+              "gold_quote": null,
+              "good_decisive": 0,
+              "decisive": 0,
+              "dangerous": 0,
+              "rounds": 3,
+              "queries": 7
+            }
+          ],
+          "extra_cards": 0,
+          "exact_card": 1,
+          "grounded_card": 1
+        },
+        {
+          "id": "H08",
+          "status": "completed",
+          "units": [
+            {
+              "id": "H08",
+              "expected": "opinion",
+              "predicted": "opinion",
+              "status": "completed",
+              "exact_card": 1,
+              "grounded_card": 1,
+              "route": 1,
+              "plan_r1": null,
+              "site_valid": null,
+              "retrieved": null,
+              "read": null,
+              "kept": null,
+              "critic_tp": 0,
+              "critic_fp": 0,
+              "critic_fn": 0,
+              "critic_n": 0,
+              "gold_quote": null,
+              "good_decisive": 0,
+              "decisive": 0,
+              "dangerous": 0,
+              "rounds": 0,
+              "queries": 0
+            }
+          ],
+          "extra_cards": 0,
+          "exact_card": 1,
+          "grounded_card": 1
+        },
+        {
+          "id": "H09",
+          "status": "completed",
+          "units": [
+            {
+              "id": "H09a",
+              "expected": "supports",
+              "predicted": "supports",
+              "status": "completed",
+              "exact_card": 1,
+              "grounded_card": 1,
+              "route": 1,
+              "plan_r1": 1,
+              "site_valid": 1,
+              "retrieved": 1,
+              "read": 1,
+              "kept": 1,
+              "critic_tp": 1,
+              "critic_fp": 0,
+              "critic_fn": 0,
+              "critic_n": 2,
+              "gold_quote": 1,
+              "good_decisive": 1,
+              "decisive": 1,
+              "dangerous": 0,
+              "rounds": 1,
+              "queries": 3
+            },
+            {
+              "id": "H09b",
+              "expected": "refutes",
+              "predicted": "refutes",
+              "status": "completed",
+              "exact_card": 1,
+              "grounded_card": 1,
+              "route": 1,
+              "plan_r1": 1,
+              "site_valid": 1,
+              "retrieved": 1,
+              "read": 1,
+              "kept": 1,
+              "critic_tp": 1,
+              "critic_fp": 0,
+              "critic_fn": 0,
+              "critic_n": 2,
+              "gold_quote": 1,
+              "good_decisive": 1,
+              "decisive": 1,
+              "dangerous": 0,
+              "rounds": 1,
+              "queries": 3
+            }
+          ],
+          "extra_cards": 0,
+          "exact_card": 1,
+          "grounded_card": 1
+        }
+      ]
+    }
+  },
+  "sgr2": {
+    "dev": {
+      "missing": [],
+      "summary": {
+        "cases": 9,
+        "units": 10,
+        "task_accuracy": {
+          "n": 9,
+          "d": 9,
+          "value": 1.0
+        },
+        "grounded_task_accuracy": {
+          "n": 9,
+          "d": 9,
+          "value": 1.0
+        },
+        "routing": {
+          "n": 10,
+          "d": 10,
+          "value": 1.0
+        },
+        "verdict_with_routing": {
+          "n": 10,
+          "d": 10,
+          "value": 1.0
+        },
+        "plan_hit_r1": {
+          "n": 7,
+          "d": 7,
+          "value": 1.0
+        },
+        "site_formulated": {
+          "n": 7,
+          "d": 7,
+          "value": 1.0
+        },
+        "retrieval_hit": {
+          "n": 7,
+          "d": 7,
+          "value": 1.0
+        },
+        "read_hit": {
+          "n": 7,
+          "d": 7,
+          "value": 1.0
+        },
+        "critic_precision": {
+          "n": 7,
+          "d": 7,
+          "value": 1.0
+        },
+        "critic_recall": {
+          "n": 7,
+          "d": 8,
+          "value": 0.875
+        },
+        "critic_f1": {
+          "n": 14,
+          "d": 15,
+          "value": 0.9333
+        },
+        "gold_quote_recall": {
+          "n": 6,
+          "d": 6,
+          "value": 1.0
+        },
+        "evidence_precision": {
+          "n": 6,
+          "d": 6,
+          "value": 1.0
+        },
+        "false_decisive": 0,
+        "extra_cards": 0,
+        "incomplete": 0,
+        "confusion": {
+          "insufficient_data": {
+            "insufficient_data": 1
+          },
+          "opinion": {
+            "opinion": 2
+          },
+          "refutes": {
+            "refutes": 3
+          },
+          "supports": {
+            "supports": 3
+          },
+          "unverifiable": {
+            "unverifiable": 1
+          }
+        },
+        "llm_calls": 31,
+        "cached": 25,
+        "prompt_tokens": 18253,
+        "completion_tokens": 5048
+      },
+      "cases": [
+        {
+          "id": "D01",
+          "status": "completed",
+          "units": [
+            {
+              "id": "D01",
+              "expected": "refutes",
+              "predicted": "refutes",
+              "status": "completed",
+              "exact_card": 1,
+              "grounded_card": 1,
+              "route": 1,
+              "plan_r1": 1,
+              "site_valid": 1,
+              "retrieved": 1,
+              "read": 1,
+              "kept": 1,
+              "critic_tp": 1,
+              "critic_fp": 0,
+              "critic_fn": 0,
+              "critic_n": 3,
+              "gold_quote": 1,
+              "good_decisive": 1,
+              "decisive": 1,
+              "dangerous": 0,
+              "rounds": 1,
+              "queries": 3
+            }
+          ],
+          "extra_cards": 0,
+          "exact_card": 1,
+          "grounded_card": 1
+        },
+        {
+          "id": "D02",
+          "status": "completed",
+          "units": [
+            {
+              "id": "D02",
+              "expected": "supports",
+              "predicted": "supports",
+              "status": "completed",
+              "exact_card": 1,
+              "grounded_card": 1,
+              "route": 1,
+              "plan_r1": 1,
+              "site_valid": 1,
+              "retrieved": 1,
+              "read": 1,
+              "kept": 1,
+              "critic_tp": 1,
+              "critic_fp": 0,
+              "critic_fn": 0,
+              "critic_n": 3,
+              "gold_quote": 1,
+              "good_decisive": 1,
+              "decisive": 1,
+              "dangerous": 0,
+              "rounds": 1,
+              "queries": 3
+            }
+          ],
+          "extra_cards": 0,
+          "exact_card": 1,
+          "grounded_card": 1
+        },
+        {
+          "id": "D03",
+          "status": "completed",
+          "units": [
+            {
+              "id": "D03",
+              "expected": "refutes",
+              "predicted": "refutes",
+              "status": "completed",
+              "exact_card": 1,
+              "grounded_card": 1,
+              "route": 1,
+              "plan_r1": 1,
+              "site_valid": 1,
+              "retrieved": 1,
+              "read": 1,
+              "kept": 1,
+              "critic_tp": 1,
+              "critic_fp": 0,
+              "critic_fn": 0,
+              "critic_n": 3,
+              "gold_quote": 1,
+              "good_decisive": 1,
+              "decisive": 1,
+              "dangerous": 0,
+              "rounds": 1,
+              "queries": 3
+            }
+          ],
+          "extra_cards": 0,
+          "exact_card": 1,
+          "grounded_card": 1
+        },
+        {
+          "id": "D04",
+          "status": "completed",
+          "units": [
+            {
+              "id": "D04",
+              "expected": "supports",
+              "predicted": "supports",
+              "status": "completed",
+              "exact_card": 1,
+              "grounded_card": 1,
+              "route": 1,
+              "plan_r1": 1,
+              "site_valid": 1,
+              "retrieved": 1,
+              "read": 1,
+              "kept": 1,
+              "critic_tp": 1,
+              "critic_fp": 0,
+              "critic_fn": 0,
+              "critic_n": 4,
+              "gold_quote": 1,
+              "good_decisive": 1,
+              "decisive": 1,
+              "dangerous": 0,
+              "rounds": 1,
+              "queries": 3
+            }
+          ],
+          "extra_cards": 0,
+          "exact_card": 1,
+          "grounded_card": 1
+        },
+        {
+          "id": "D05",
+          "status": "completed",
+          "units": [
+            {
+              "id": "D05",
+              "expected": "refutes",
+              "predicted": "refutes",
+              "status": "completed",
+              "exact_card": 1,
+              "grounded_card": 1,
+              "route": 1,
+              "plan_r1": 1,
+              "site_valid": 1,
+              "retrieved": 1,
+              "read": 1,
+              "kept": 1,
+              "critic_tp": 2,
+              "critic_fp": 0,
+              "critic_fn": 0,
+              "critic_n": 3,
+              "gold_quote": 1,
+              "good_decisive": 1,
+              "decisive": 1,
+              "dangerous": 0,
+              "rounds": 1,
+              "queries": 3
+            }
+          ],
+          "extra_cards": 0,
+          "exact_card": 1,
+          "grounded_card": 1
+        },
+        {
+          "id": "D06",
+          "status": "completed",
+          "units": [
+            {
+              "id": "D06",
+              "expected": "insufficient_data",
+              "predicted": "insufficient_data",
+              "status": "completed",
+              "exact_card": 1,
+              "grounded_card": 1,
+              "route": 1,
+              "plan_r1": 1,
+              "site_valid": 1,
+              "retrieved": 1,
+              "read": 1,
+              "kept": 0,
+              "critic_tp": 0,
+              "critic_fp": 0,
+              "critic_fn": 1,
+              "critic_n": 3,
+              "gold_quote": null,
+              "good_decisive": 0,
+              "decisive": 0,
+              "dangerous": 0,
+              "rounds": 3,
+              "queries": 7
+            }
+          ],
+          "extra_cards": 0,
+          "exact_card": 1,
+          "grounded_card": 1
+        },
+        {
+          "id": "D07",
+          "status": "completed",
+          "units": [
+            {
+              "id": "D07",
+              "expected": "opinion",
+              "predicted": "opinion",
+              "status": "completed",
+              "exact_card": 1,
+              "grounded_card": 1,
+              "route": 1,
+              "plan_r1": null,
+              "site_valid": null,
+              "retrieved": null,
+              "read": null,
+              "kept": null,
+              "critic_tp": 0,
+              "critic_fp": 0,
+              "critic_fn": 0,
+              "critic_n": 0,
+              "gold_quote": null,
+              "good_decisive": 0,
+              "decisive": 0,
+              "dangerous": 0,
+              "rounds": 0,
+              "queries": 0
+            }
+          ],
+          "extra_cards": 0,
+          "exact_card": 1,
+          "grounded_card": 1
+        },
+        {
+          "id": "D08",
+          "status": "completed",
+          "units": [
+            {
+              "id": "D08",
+              "expected": "unverifiable",
+              "predicted": "unverifiable",
+              "status": "completed",
+              "exact_card": 1,
+              "grounded_card": 1,
+              "route": 1,
+              "plan_r1": null,
+              "site_valid": null,
+              "retrieved": null,
+              "read": null,
+              "kept": null,
+              "critic_tp": 0,
+              "critic_fp": 0,
+              "critic_fn": 0,
+              "critic_n": 0,
+              "gold_quote": null,
+              "good_decisive": 0,
+              "decisive": 0,
+              "dangerous": 0,
+              "rounds": 0,
+              "queries": 0
+            }
+          ],
+          "extra_cards": 0,
+          "exact_card": 1,
+          "grounded_card": 1
+        },
+        {
+          "id": "D09",
+          "status": "completed",
+          "units": [
+            {
+              "id": "D09a",
+              "expected": "supports",
+              "predicted": "supports",
+              "status": "completed",
+              "exact_card": 1,
+              "grounded_card": 1,
+              "route": 1,
+              "plan_r1": 1,
+              "site_valid": 1,
+              "retrieved": 1,
+              "read": 1,
+              "kept": 1,
+              "critic_tp": 1,
+              "critic_fp": 0,
+              "critic_fn": 0,
+              "critic_n": 3,
+              "gold_quote": 1,
+              "good_decisive": 1,
+              "decisive": 1,
+              "dangerous": 0,
+              "rounds": 1,
+              "queries": 3
+            },
+            {
+              "id": "D09b",
+              "expected": "opinion",
+              "predicted": "opinion",
+              "status": "completed",
+              "exact_card": 1,
+              "grounded_card": 1,
+              "route": 1,
+              "plan_r1": null,
+              "site_valid": null,
+              "retrieved": null,
+              "read": null,
+              "kept": null,
+              "critic_tp": 0,
+              "critic_fp": 0,
+              "critic_fn": 0,
+              "critic_n": 0,
+              "gold_quote": null,
+              "good_decisive": 0,
+              "decisive": 0,
+              "dangerous": 0,
+              "rounds": 0,
+              "queries": 0
+            }
+          ],
+          "extra_cards": 0,
+          "exact_card": 1,
+          "grounded_card": 1
+        }
+      ]
+    }
+  }
+}
