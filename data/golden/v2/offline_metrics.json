@@ -1,0 +1,55 @@
+{
+  "test_tasks": 110,
+  "baseline_prediction": "supports",
+  "baseline_test": {
+    "claims": 112,
+    "facts": 105,
+    "verdict_accuracy": 0.505,
+    "macro_f1": 0.224,
+    "f1_by_label": {
+      "supports": 0.671,
+      "refutes": 0.0,
+      "insufficient_data": 0.0
+    },
+    "kind_accuracy": 0.92,
+    "decisive_cards": 103,
+    "false_decisive": 50,
+    "incomplete_or_missing": 2,
+    "extra_cards": 0,
+    "supporting_links": 0,
+    "supporting_links_gold_url_share": null,
+    "supporting_links_gold_host_share": null,
+    "confusion": {
+      "insufficient_data->supports": 5,
+      "refutes->supports": 45,
+      "supports->supports": 53,
+      "supports->None": 2
+    }
+  },
+  "archive_replay": {
+    "id": "pv2_001",
+    "model": "qwen3.6-35b-a3b-noreason",
+    "metrics": {
+      "claims": 1,
+      "facts": 1,
+      "verdict_accuracy": 1.0,
+      "macro_f1": 0.333,
+      "f1_by_label": {
+        "supports": 1.0,
+        "refutes": 0.0,
+        "insufficient_data": 0.0
+      },
+      "kind_accuracy": 1.0,
+      "decisive_cards": 1,
+      "false_decisive": 0,
+      "incomplete_or_missing": 0,
+      "extra_cards": 0,
+      "supporting_links": 1,
+      "supporting_links_gold_url_share": 0.0,
+      "supporting_links_gold_host_share": 1.0,
+      "confusion": {
+        "supports->supports": 1
+      }
+    }
+  }
+}

@@ -25,7 +25,9 @@ async def check_one(http, url):
     except httpx.HTTPError as exc:
         return dict(row, verdict="unreachable", detail=type(exc).__name__)
     row.update(status=response.status_code, final_url=str(response.url))
-    if response.status_code >= 400:
+    if response.status_code >= 400 and response.status_code not in (404, 410):
+        return dict(row, verdict="unreachable", detail=f"HTTP {response.status_code}")
+    if response.status_code in (404, 410):
         return dict(row, verdict="dead", detail=f"HTTP {response.status_code}")
     content_type = response.headers.get("content-type", "")
     if "html" in content_type and SOFT_404.search(response.text[:20000]):

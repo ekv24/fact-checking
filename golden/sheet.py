@@ -85,7 +85,12 @@ def build_tasks(rows, news_by_id):
                 except (ValueError, ValidationError) as exc:
                     raise ValueError(f"строка {number}: {exc}") from exc
                 claims.append(claim)
-            checked = sorted({name for _, r in items for name in parts(r["checked_by"].replace(",", " || "))})
+            reviews = []
+            for _, row in items:
+                reviewers = parts(row["checked_by"].replace(",", SEP))
+                author = (row["labeled_by"] or first["labeled_by"]).strip().casefold()
+                reviews.append({name for name in reviewers if name and name.casefold() != author})
+            checked = sorted(set.union(*reviews)) if all(reviews) else []
             group = first["event_group"].strip()
             tasks.append(Task(
                 id=task_id.lower(), split=split_for(group), event_group=group, text=news["text"],
