@@ -28,7 +28,11 @@ def merge_raw(path, rows):
     """Добавляет новые записи, не перезаписывая уже собранные (id стабилен для URL и поста)."""
     old = read_jsonl(path) if Path(path).exists() else []
     known = {row["id"] for row in old}
-    added = [row for row in rows if row["id"] not in known]
+    added = []
+    for row in rows:
+        if row["id"] not in known:
+            added.append(row)
+            known.add(row["id"])
     write_jsonl(path, old + added)
     return len(added), len(old) + len(added)
 

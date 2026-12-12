@@ -29,6 +29,10 @@ class SchemaTests(unittest.TestCase):
         with self.assertRaises(ValidationError):
             task(span=[1, 52])
 
+    def test_span_cannot_overrun_last_character(self):
+        with self.assertRaises(ValidationError):
+            task(quote=TEXT, span=[0, len(TEXT) + 1])
+
     def test_decisive_label_needs_evidence_and_opinion_has_no_label(self):
         with self.assertRaises(ValidationError):
             task(evidence=[])
@@ -62,6 +66,16 @@ class SheetTests(unittest.TestCase):
         self.assertEqual(tasks, [])
         self.assertIn("строка 3", problems[0])
 
+    def test_partial_or_self_review_does_not_promote_task(self):
+        rows = self.rows()
+        rows[0]["checked_by"] = "reader"
+        news = {"web_1": NEWS}
+        self.assertEqual(build_tasks(rows, news)[0][0].annotation.status, "labeled")
+        rows[1].update(labeled_by="reader", checked_by="reader")
+        self.assertEqual(build_tasks(rows, news)[0][0].annotation.status, "labeled")
+        rows[1]["checked_by"] = "other_reader"
+        self.assertEqual(build_tasks(rows, news)[0][0].annotation.status, "checked")
+
     def test_split_is_stable_per_event(self):
         self.assertEqual({split_for("cbr_oct") for _ in range(3)}, {split_for("cbr_oct")})
 
@@ -89,6 +103,8 @@ class LinkTests(unittest.TestCase):
 
     def test_http_error_soft_404_and_site_root(self):
         self.assertEqual(self.check("https://a.ru/x", lambda r: httpx.Response(404))["verdict"], "dead")
+        for status in (403, 429, 503):
+            self.assertEqual(self.check("https://a.ru/x", lambda r: httpx.Response(status))["verdict"], "unreachable")
         page = httpx.Response(200, headers={"content-type": "text/html"}, text="<h1>Страница не найдена</h1>")
         self.assertEqual(self.check("https://a.ru/x", lambda r: page)["verdict"], "dead")
         self.assertEqual(self.check("https://www.who.int/", lambda r: httpx.Response(200))["verdict"],
