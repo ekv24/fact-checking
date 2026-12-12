@@ -16,3 +16,4 @@ node_modules/
 .telegram/
 *.session
 *.session-*
+.scratch/golden-runs/

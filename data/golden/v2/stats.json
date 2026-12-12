@@ -1,0 +1,65 @@
+{
+  "tasks": 300,
+  "excluded_tasks": 0,
+  "claims": 305,
+  "by_split": {
+    "test": 110,
+    "dev": 190
+  },
+  "by_source": {
+    "constructed": 150,
+    "telegram": 106,
+    "web": 44
+  },
+  "by_kind": {
+    "fact": 290,
+    "opinion": 11,
+    "unverifiable": 4
+  },
+  "by_label": {
+    "refutes": 110,
+    "supports": 174,
+    "insufficient_data": 6
+  },
+  "by_origin": {
+    "perturbed": 109,
+    "constructed": 41,
+    "natural": 155
+  },
+  "by_status": {
+    "labeled": 300
+  },
+  "evidence_hosts": {
+    "www.cbr.ru": 173,
+    "cbr.ru": 66,
+    "rosstat.gov.ru": 12,
+    "www.nato.int": 4,
+    "www.nasa.gov": 4,
+    "www.who.int": 8,
+    "www.olympics.com": 3,
+    "tass.ru": 8,
+    "www.svenskaakademien.se": 6
+  },
+  "evidence_outside_registry": 25,
+  "leaky_event_groups": [],
+  "live_tasks": 255,
+  "live_test_tasks": 96,
+  "tasks_sha256": "496590e49eb1e284840e0c0d6c4747854dbdbb168a7796dbc67269de09d3b4ba",
+  "event_groups": 168,
+  "label_by_split": {
+    "dev": {
+      "refutes": 65,
+      "supports": 119,
+      "insufficient_data": 1,
+      "opinion": 7,
+      "unverifiable": 1
+    },
+    "test": {
+      "refutes": 45,
+      "supports": 55,
+      "insufficient_data": 5,
+      "opinion": 4,
+      "unverifiable": 3
+    }
+  }
+}
