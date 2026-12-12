@@ -68,6 +68,6 @@ class Task(Record):
     def spans_match_text(self):
         for claim in self.claims:
             start, end = claim.span
-            if self.text[start:end] != claim.quote:
+            if not 0 <= start < end <= len(self.text) or self.text[start:end] != claim.quote:
                 raise ValueError(f"span {claim.span} не совпадает с quote «{claim.quote[:40]}»")
         return self

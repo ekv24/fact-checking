@@ -85,10 +85,18 @@ def main():
     parser.add_argument("--with-telegram", action="store_true")
     parser.add_argument("--score-only", action="store_true", help="только пересчитать метрики")
     args = parser.parse_args()
-    tasks = [t for path in args.files for t in load_tasks(path) if t.annotation.status != "excluded"]
+    tasks = [t for path in args.files for t in load_tasks(path) if t.annotation.status in ("labeled", "checked")]
     tasks = [t for t in tasks if not args.split or t.split == args.split][:args.limit]
     out_dir = RUNS / args.name
+    if not tasks:
+        parser.error("В выборке нет размеченных заданий.")
+    if args.score_only and not any((out_dir / f"{t.id}.json").exists() for t in tasks):
+        parser.error("Для выбранных заданий нет сохранённых ответов.")
     if not args.score_only:
+        required = ("NEURALDEEP_API_KEY", "YANDEX_API_KEY", "YANDEX_FOLDER_ID")
+        missing = [k for k in required if not os.getenv(k)]
+        if missing:
+            parser.error("Отсутствуют настройки для живого прогона: " + ", ".join(missing))
         asyncio.run(run_agent(tasks, out_dir, args.with_telegram))
     print(json.dumps(score(tasks, out_dir, REPORTS / args.name), ensure_ascii=False, indent=2))
 
