@@ -1,0 +1,27 @@
+{
+  "tasks": 96,
+  "baseline": "supports",
+  "claims": 98,
+  "facts": 91,
+  "verdict_accuracy": 0.495,
+  "macro_f1": 0.221,
+  "f1_by_label": {
+    "supports": 0.662,
+    "refutes": 0.0,
+    "insufficient_data": 0.0
+  },
+  "kind_accuracy": 0.908,
+  "decisive_cards": 89,
+  "false_decisive": 44,
+  "incomplete_or_missing": 2,
+  "extra_cards": 0,
+  "supporting_links": 0,
+  "supporting_links_gold_url_share": null,
+  "supporting_links_gold_host_share": null,
+  "confusion": {
+    "insufficient_data->supports": 5,
+    "refutes->supports": 39,
+    "supports->supports": 45,
+    "supports->None": 2
+  }
+}
