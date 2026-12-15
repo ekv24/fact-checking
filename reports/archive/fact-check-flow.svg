@@ -1,0 +1,147 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1570" height="1980" viewBox="0 0 1570 1980" role="img" aria-labelledby="title desc"><title id="title">Архитектура проверки новости</title><desc id="desc">Входной текст, выделение тезисов, поиск за один или два раунда, чтение доступных форматов, проверка цитат и шесть исходов обработки тезиса.</desc><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10z" fill="#236c5e"/></marker></defs>
+<rect x="0" y="0" width="1570" height="1980" rx="0" fill="#f6f8f4" stroke="none" stroke-width="2"/>
+<rect x="0" y="0" width="1570" height="140" rx="0" fill="#123e40" stroke="none" stroke-width="2"/>
+<text x="50" y="68" fill="#fff" font-family="Segoe UI, Arial, sans-serif" font-size="47" font-weight="650">Как проверить каждый тезис новости</text>
+<text x="52" y="109" fill="#d1e8de" font-family="Segoe UI, Arial, sans-serif" font-size="23" font-weight="400">Проект MVP   /   поиск по запросу   /   обработка одной новости от input_text до output</text>
+<rect x="48" y="168" width="53" height="29" rx="7" fill="#d7e9df" stroke="none" stroke-width="2"/>
+<text x="61" y="189" fill="#236c5e" font-family="Consolas, Arial, sans-serif" font-size="17" font-weight="650">01</text>
+<text x="118" y="190" fill="#236c5e" font-family="Segoe UI, Arial, sans-serif" font-size="23" font-weight="650">Один раз на новость</text>
+<rect x="48" y="220" width="462" height="157" rx="14" fill="#fff" stroke="#c8d6cf" stroke-width="2"/>
+<text x="70" y="256" fill="#123639" font-family="Segoe UI, Arial, sans-serif" font-size="25" font-weight="650">Вход и валидация</text>
+<text x="70" y="292" fill="#455e62" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="400">Текст, дата проверки, исходный URL.</text>
+<text x="70" y="318" fill="#455e62" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="400">Пустой ввод → ошибка входных данных.</text>
+<text x="70" y="359" fill="#236c5e" font-family="Consolas, Arial, sans-serif" font-size="17" font-weight="500">input_text • as_of • source_url?</text>
+<rect x="554" y="220" width="462" height="157" rx="14" fill="#fff" stroke="#c8d6cf" stroke-width="2"/>
+<text x="576" y="256" fill="#123639" font-family="Segoe UI, Arial, sans-serif" font-size="25" font-weight="650">Разбиение текста · LLM</text>
+<text x="576" y="292" fill="#455e62" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="400">Выделить отдельные утверждения.</text>
+<text x="576" y="318" fill="#455e62" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="400">Сохранить цитату, границы и контекст.</text>
+<text x="576" y="359" fill="#236c5e" font-family="Consolas, Arial, sans-serif" font-size="17" font-weight="500">claims[] • span • quote • slots</text>
+<rect x="1060" y="220" width="462" height="157" rx="14" fill="#fff" stroke="#c8d6cf" stroke-width="2"/>
+<text x="1082" y="256" fill="#123639" font-family="Segoe UI, Arial, sans-serif" font-size="25" font-weight="650">Тип каждого утверждения</text>
+<text x="1082" y="292" fill="#455e62" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="400">Факт → передать в поиск.</text>
+<text x="1082" y="318" fill="#455e62" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="400">Мнение / непроверяемое → пометка.</text>
+<text x="1082" y="359" fill="#236c5e" font-family="Consolas, Arial, sans-serif" font-size="17" font-weight="500">kind • reason • claim_id</text>
+<path d="M510 298 H548" fill="none" stroke="#236c5e" stroke-width="2.6" marker-end="url(#arr)" />
+<path d="M1016 298 H1054" fill="none" stroke="#236c5e" stroke-width="2.6" marker-end="url(#arr)" />
+<path d="M1291 377 V400 H28 V557 H42" fill="none" stroke="#236c5e" stroke-width="2.6" marker-end="url(#arr)" />
+<rect x="48" y="413" width="53" height="29" rx="7" fill="#d7e9df" stroke="none" stroke-width="2"/>
+<text x="61" y="434" fill="#236c5e" font-family="Consolas, Arial, sans-serif" font-size="17" font-weight="650">02</text>
+<text x="118" y="435" fill="#236c5e" font-family="Segoe UI, Arial, sans-serif" font-size="23" font-weight="650">Для каждого проверяемого тезиса</text>
+<rect x="48" y="468" width="462" height="180" rx="14" fill="#fff" stroke="#c8d6cf" stroke-width="2"/>
+<text x="70" y="504" fill="#123639" font-family="Segoe UI, Arial, sans-serif" font-size="25" font-weight="650">План поиска · код</text>
+<text x="70" y="540" fill="#455e62" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="400">Из полей тезиса собрать запросы.</text>
+<text x="70" y="566" fill="#455e62" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="400">Учитывать период, территорию,</text>
+<text x="70" y="592" fill="#455e62" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="400">показатель, автора и дату среза.</text>
+<text x="70" y="630" fill="#236c5e" font-family="Consolas, Arial, sans-serif" font-size="17" font-weight="500">queries[] • round = 1</text>
+<rect x="554" y="468" width="462" height="180" rx="14" fill="#fff" stroke="#c8d6cf" stroke-width="2"/>
+<text x="576" y="504" fill="#123639" font-family="Segoe UI, Arial, sans-serif" font-size="25" font-weight="650">Веб-поиск · Yandex Search API</text>
+<text x="576" y="540" fill="#455e62" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="400">До 3 запросов: первоисточник,</text>
+<text x="576" y="566" fill="#455e62" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="400">независимое освещение, исправления.</text>
+<text x="576" y="592" fill="#455e62" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="400">До 5 результатов на запрос.</text>
+<text x="576" y="630" fill="#236c5e" font-family="Consolas, Arial, sans-serif" font-size="17" font-weight="500">candidate_urls[] • search_status</text>
+<rect x="1060" y="468" width="462" height="180" rx="14" fill="#fff" stroke="#c8d6cf" stroke-width="2"/>
+<text x="1082" y="504" fill="#123639" font-family="Segoe UI, Arial, sans-serif" font-size="25" font-weight="650">Отбор адресов · код</text>
+<text x="1082" y="540" fill="#455e62" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="400">Убрать повторы URL. Учесть дату,</text>
+<text x="1082" y="566" fill="#455e62" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="400">совпадение сущностей и тип источника.</text>
+<text x="1082" y="592" fill="#455e62" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="400">До 4 попыток чтения в первом раунде.</text>
+<text x="1082" y="630" fill="#236c5e" font-family="Consolas, Arial, sans-serif" font-size="17" font-weight="500">selected[] • skipped[]</text>
+<path d="M510 555 H548" fill="none" stroke="#236c5e" stroke-width="2.6" marker-end="url(#arr)" />
+<path d="M1016 555 H1054" fill="none" stroke="#236c5e" stroke-width="2.6" marker-end="url(#arr)" />
+<path d="M1291 648 V667 H28 V825 H42" fill="none" stroke="#236c5e" stroke-width="2.6" marker-end="url(#arr)" />
+<rect x="48" y="675" width="53" height="29" rx="7" fill="#d7e9df" stroke="none" stroke-width="2"/>
+<text x="61" y="696" fill="#236c5e" font-family="Consolas, Arial, sans-serif" font-size="17" font-weight="650">03</text>
+<text x="118" y="697" fill="#236c5e" font-family="Segoe UI, Arial, sans-serif" font-size="23" font-weight="650">Чтение документов и проверка доказательств</text>
+<rect x="48" y="730" width="462" height="196" rx="14" fill="#fff" stroke="#c8d6cf" stroke-width="2"/>
+<text x="70" y="766" fill="#123639" font-family="Segoe UI, Arial, sans-serif" font-size="25" font-weight="650">Загрузка и разбор · код</text>
+<text x="70" y="802" fill="#455e62" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="400">HTML → текст и абзацы.</text>
+<text x="70" y="828" fill="#455e62" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="400">PDF с текстовым слоем → страницы.</text>
+<text x="70" y="854" fill="#455e62" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="400">Скан, платный доступ, 403, таймаут</text>
+<text x="70" y="880" fill="#455e62" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="400">→ записать причину, взять следующий URL.</text>
+<text x="70" y="908" fill="#236c5e" font-family="Consolas, Arial, sans-serif" font-size="17" font-weight="500">documents[] • fetch_log[]</text>
+<rect x="554" y="730" width="462" height="196" rx="14" fill="#fff" stroke="#c8d6cf" stroke-width="2"/>
+<text x="576" y="766" fill="#123639" font-family="Segoe UI, Arial, sans-serif" font-size="25" font-weight="650">Выбор фрагментов · код</text>
+<text x="576" y="802" fill="#455e62" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="400">Выбрать абзацы по сущностям и числам,</text>
+<text x="576" y="828" fill="#455e62" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="400">сохранить соседний текст, дату и URL.</text>
+<text x="576" y="854" fill="#455e62" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="400">Объединить публикации, восходящие</text>
+<text x="576" y="880" fill="#455e62" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="400">к одному первоисточнику.</text>
+<text x="576" y="908" fill="#236c5e" font-family="Consolas, Arial, sans-serif" font-size="17" font-weight="500">passages[] • origin_group</text>
+<rect x="1060" y="730" width="462" height="196" rx="14" fill="#fff" stroke="#c8d6cf" stroke-width="2"/>
+<text x="1082" y="766" fill="#123639" font-family="Segoe UI, Arial, sans-serif" font-size="25" font-weight="650">Оценка свидетельств · LLM + код</text>
+<text x="1082" y="802" fill="#455e62" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="400">Для каждого фрагмента: за / против /</text>
+<text x="1082" y="828" fill="#455e62" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="400">не относится. Сверить период и единицы.</text>
+<text x="1082" y="854" fill="#455e62" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="400">Проверить наличие цитаты в документе.</text>
+<text x="1082" y="880" fill="#455e62" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="400">Отбросить неподтверждённые ссылки.</text>
+<text x="1082" y="908" fill="#236c5e" font-family="Consolas, Arial, sans-serif" font-size="17" font-weight="500">evidence[] • gaps[] • conflicts[]</text>
+<path d="M510 829 H548" fill="none" stroke="#236c5e" stroke-width="2.6" marker-end="url(#arr)" />
+<path d="M1016 829 H1054" fill="none" stroke="#236c5e" stroke-width="2.6" marker-end="url(#arr)" />
+<path d="M1291 926 V946 H28 V1093 H42" fill="none" stroke="#236c5e" stroke-width="2.6" marker-end="url(#arr)" />
+<rect x="48" y="954" width="53" height="29" rx="7" fill="#d7e9df" stroke="none" stroke-width="2"/>
+<text x="61" y="975" fill="#236c5e" font-family="Consolas, Arial, sans-serif" font-size="17" font-weight="650">04</text>
+<text x="118" y="976" fill="#236c5e" font-family="Segoe UI, Arial, sans-serif" font-size="23" font-weight="650">Решение после каждого раунда</text>
+<rect x="48" y="1008" width="462" height="175" rx="14" fill="#e5f2e9" stroke="#c8d6cf" stroke-width="2"/>
+<text x="70" y="1044" fill="#123639" font-family="Segoe UI, Arial, sans-serif" font-size="25" font-weight="650">Достаточно для вывода?</text>
+<text x="70" y="1080" fill="#455e62" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="400">Прямое свидетельство охватывает условия</text>
+<text x="70" y="1106" fill="#455e62" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="400">тезиса. Существенные возражения учтены.</text>
+<text x="70" y="1132" fill="#455e62" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="400">Если да → собрать итоговую карточку.</text>
+<text x="70" y="1165" fill="#236c5e" font-family="Consolas, Arial, sans-serif" font-size="17" font-weight="500">ready → output</text>
+<rect x="554" y="1008" width="462" height="175" rx="14" fill="#fbf1df" stroke="#c8d6cf" stroke-width="2"/>
+<text x="576" y="1044" fill="#123639" font-family="Segoe UI, Arial, sans-serif" font-size="25" font-weight="650">Есть пробел после раунда 1?</text>
+<text x="576" y="1080" fill="#455e62" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="400">Пустая выдача, недостающий показатель</text>
+<text x="576" y="1106" fill="#455e62" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="400">или конфликт → до 2 новых запросов</text>
+<text x="576" y="1132" fill="#455e62" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="400">и до 3 новых попыток чтения.</text>
+<text x="576" y="1165" fill="#236c5e" font-family="Consolas, Arial, sans-serif" font-size="17" font-weight="500">round = 2 → поиск и проверка</text>
+<rect x="1060" y="1008" width="462" height="175" rx="14" fill="#fff" stroke="#c8d6cf" stroke-width="2"/>
+<text x="1082" y="1044" fill="#123639" font-family="Segoe UI, Arial, sans-serif" font-size="25" font-weight="650">Остановка</text>
+<text x="1082" y="1080" fill="#455e62" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="400">После второго раунда собрать результат.</text>
+<text x="1082" y="1106" fill="#455e62" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="400">Если проверку сорвал технический сбой,</text>
+<text x="1082" y="1132" fill="#455e62" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="400">вернуть статус и причину без вердикта.</text>
+<text x="1082" y="1165" fill="#236c5e" font-family="Consolas, Arial, sans-serif" font-size="17" font-weight="500">stop_reason • coverage • rounds_used</text>
+<path d="M510 1093 H548" fill="none" stroke="#236c5e" stroke-width="2.6" marker-end="url(#arr)" />
+<path d="M1016 1093 H1054" fill="none" stroke="#236c5e" stroke-width="2.6" marker-end="url(#arr)" />
+<path d="M785 1008 V987 H1540 V452 H785 V462" fill="none" stroke="#236c5e" stroke-width="2.6" marker-end="url(#arr)" stroke-dasharray="7 5"/>
+<rect x="48" y="1225" width="53" height="29" rx="7" fill="#d7e9df" stroke="none" stroke-width="2"/>
+<text x="61" y="1246" fill="#236c5e" font-family="Consolas, Arial, sans-serif" font-size="17" font-weight="650">05</text>
+<text x="118" y="1247" fill="#236c5e" font-family="Segoe UI, Arial, sans-serif" font-size="23" font-weight="650">Один исход на каждый выделенный тезис</text>
+<rect x="48" y="1282" width="462" height="151" rx="14" fill="#e5f2e9" stroke="#c8d6cf" stroke-width="2"/>
+<text x="70" y="1318" fill="#123639" font-family="Segoe UI, Arial, sans-serif" font-size="25" font-weight="650">Подтверждается</text>
+<text x="70" y="1354" fill="#455e62" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="400">Достаточное прямое свидетельство</text>
+<text x="70" y="1380" fill="#455e62" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="400">поддерживает утверждение.</text>
+<text x="70" y="1415" fill="#236c5e" font-family="Consolas, Arial, sans-serif" font-size="17" font-weight="500">checked / supported</text>
+<rect x="554" y="1282" width="462" height="151" rx="14" fill="#e5f2e9" stroke="#c8d6cf" stroke-width="2"/>
+<text x="576" y="1318" fill="#123639" font-family="Segoe UI, Arial, sans-serif" font-size="25" font-weight="650">Опровергается</text>
+<text x="576" y="1354" fill="#455e62" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="400">Сопоставимое свидетельство противоречит</text>
+<text x="576" y="1380" fill="#455e62" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="400">существенному условию утверждения.</text>
+<text x="576" y="1415" fill="#236c5e" font-family="Consolas, Arial, sans-serif" font-size="17" font-weight="500">checked / refuted</text>
+<rect x="1060" y="1282" width="462" height="151" rx="14" fill="#e5f2e9" stroke="#c8d6cf" stroke-width="2"/>
+<text x="1082" y="1318" fill="#123639" font-family="Segoe UI, Arial, sans-serif" font-size="25" font-weight="650">Недостаточно данных</text>
+<text x="1082" y="1354" fill="#455e62" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="400">Поиск выполнен. Материалы неполны,</text>
+<text x="1082" y="1380" fill="#455e62" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="400">нерелевантны или противоречат друг другу.</text>
+<text x="1082" y="1415" fill="#236c5e" font-family="Consolas, Arial, sans-serif" font-size="17" font-weight="500">checked / insufficient</text>
+<rect x="48" y="1461" width="462" height="151" rx="14" fill="#fbf1df" stroke="#c8d6cf" stroke-width="2"/>
+<text x="70" y="1497" fill="#123639" font-family="Segoe UI, Arial, sans-serif" font-size="25" font-weight="650">Мнение</text>
+<text x="70" y="1533" fill="#455e62" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="400">Оценочное суждение. Сохраняем цитату</text>
+<text x="70" y="1559" fill="#455e62" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="400">и объяснение пометки. Поиск пропускаем.</text>
+<text x="70" y="1594" fill="#236c5e" font-family="Consolas, Arial, sans-serif" font-size="17" font-weight="500">annotated / opinion</text>
+<rect x="554" y="1461" width="462" height="151" rx="14" fill="#fbf1df" stroke="#c8d6cf" stroke-width="2"/>
+<text x="576" y="1497" fill="#123639" font-family="Segoe UI, Arial, sans-serif" font-size="25" font-weight="650">Непроверяемое</text>
+<text x="576" y="1533" fill="#455e62" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="400">Критерий проверки не определён даже</text>
+<text x="576" y="1559" fill="#455e62" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="400">с учётом контекста. Поиск пропускаем.</text>
+<text x="576" y="1594" fill="#236c5e" font-family="Consolas, Arial, sans-serif" font-size="17" font-weight="500">annotated / unverifiable</text>
+<rect x="1060" y="1461" width="462" height="151" rx="14" fill="#f9ece4" stroke="#c8d6cf" stroke-width="2"/>
+<text x="1082" y="1497" fill="#123639" font-family="Segoe UI, Arial, sans-serif" font-size="25" font-weight="650">Проверка не завершена</text>
+<text x="1082" y="1533" fill="#455e62" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="400">Поиск или чтение сорваны, либо ошибся</text>
+<text x="1082" y="1559" fill="#455e62" font-family="Segoe UI, Arial, sans-serif" font-size="20" font-weight="400">сервис модели. Сохраняем этап и причину.</text>
+<text x="1082" y="1594" fill="#236c5e" font-family="Consolas, Arial, sans-serif" font-size="17" font-weight="500">incomplete / error_code</text>
+<path d="M785 1625 V1662" fill="none" stroke="#236c5e" stroke-width="2.6" marker-end="url(#arr)" />
+<rect x="48" y="1670" width="1474" height="246" rx="14" fill="#143e41" stroke="none" stroke-width="2"/>
+<text x="75" y="1716" fill="#fff" font-family="Consolas, Arial, sans-serif" font-size="36" font-weight="650">output</text>
+<text x="76" y="1759" fill="#b1dccb" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="650">На новость</text>
+<text x="318" y="1759" fill="#fff" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="400">Идентификатор, дата среза, статус обработки и карточки в порядке исходного текста.</text>
+<text x="76" y="1800" fill="#b1dccb" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="650">На тезис</text>
+<text x="318" y="1800" fill="#fff" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="400">Цитата, тип, статус, вердикт, уверенность, доводы за и против, ссылки и ограничения.</text>
+<text x="76" y="1841" fill="#b1dccb" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="650">Журнал</text>
+<text x="318" y="1841" fill="#fff" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="400">Запросы, прочитанные и пропущенные документы, ошибки, число раундов и причина остановки.</text>
+<text x="76" y="1882" fill="#b1dccb" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="650">Без тезисов</text>
+<text x="318" y="1882" fill="#fff" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="400">Корректный пустой результат: cards = []. Сбой одного тезиса сохраняет остальные карточки.</text>
+<text x="50" y="1952" fill="#236c5e" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="600">Предел на проверяемый тезис: 2 раунда · 5 поисковых запросов · 7 попыток чтения · до 2 оценок моделью.</text>
+</svg>
