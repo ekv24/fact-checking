@@ -4,6 +4,7 @@ import json
 import httpx
 
 from .cache import AsyncLRU
+from .langfuse_client import observe
 from .contracts import Critique, EvidenceBatch
 
 
@@ -49,15 +50,27 @@ class NeuralDeep:
         return result.model_copy(deep=True)
 
     async def _request(self, schema, payload):
-        try:
-            response = await self.http.post(CHAT_URL, json=payload, timeout=90,
-                                            headers={"Authorization": f"Bearer {self.api_key}"})
-            response.raise_for_status()
-            message = response.json()["choices"][0]["message"]
-            return schema.model_validate_json(message["content"])
-        except httpx.HTTPStatusError as exc:
-            raise StageError(f"neuraldeep_http_{exc.response.status_code}") from exc
-        except httpx.RequestError as exc:
-            raise StageError("neuraldeep_connection_error") from exc
-        except (KeyError, IndexError, ValueError, TypeError) as exc:
-            raise StageError("neuraldeep_invalid_output") from exc
+        # Only an actual network invocation gets a generation and usage.
+        with observe(schema.__name__, payload["messages"], "generation", model=MODEL,
+                     model_parameters={"temperature": payload["temperature"], "max_tokens": payload["max_tokens"]}) as gen:
+            try:
+                response = await self.http.post(CHAT_URL, json=payload, timeout=90,
+                                                headers={"Authorization": f"Bearer {self.api_key}"})
+                response.raise_for_status()
+                body = response.json()
+                usage = body.get("usage")
+                if isinstance(usage, dict):
+                    counts = {field: usage[key] for key, field in (
+                        ("prompt_tokens", "input"), ("completion_tokens", "output"), ("total_tokens", "total")
+                    ) if isinstance(usage.get(key), int)}
+                    if counts:
+                        gen.update(usage_details=counts)
+                parsed = schema.model_validate_json(body["choices"][0]["message"]["content"])
+                gen.update(output=parsed.model_dump())
+                return parsed
+            except httpx.HTTPStatusError as exc:
+                raise StageError(f"neuraldeep_http_{exc.response.status_code}") from exc
+            except httpx.RequestError as exc:
+                raise StageError("neuraldeep_connection_error") from exc
+            except (AttributeError, KeyError, IndexError, ValueError, TypeError) as exc:
+                raise StageError("neuraldeep_invalid_output") from exc

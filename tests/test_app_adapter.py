@@ -139,6 +139,13 @@ class AdapterTests(unittest.TestCase):
             self.assertEqual(adapter.step_label({"operation": "read", "status": code}), label)
         self.assertEqual(adapter.step_label({"operation": "search", "status": "http_401"}), "Ошибка поиска (HTTP 401)")
 
+    def test_read_failure_reasons(self):
+        for reason, marker in [("access_challenge", "проверку посетителя"),
+                               ("tls_certificate_error", "сертификат"), ("read_timeout", "ожидания"),
+                               ("untrusted", "Страница не открылась")]:
+            step = dict(operation="read", status="read_error", reason=reason)
+            self.assertIn(marker, adapter.step_label(step))
+
     def test_moscow_report_time(self):
         self.assertEqual(adapter.format_date("2026-12-08T18:41:15+00:00"), "08.12.2026 21:41 МСК")
         self.assertEqual(adapter.format_date("bad"), "—")

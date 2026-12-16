@@ -7,9 +7,6 @@ import string
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
-from fact_agent import pipeline
-
-
 MAX_LENGTH = 16_000
 MOSCOW = ZoneInfo("Europe/Moscow")
 TIMEOUT = 20 * 60
@@ -65,10 +62,13 @@ def format_date(value, fmt="%d.%m.%Y %H:%M МСК", fallback="—"):
         return fallback
 
 
-async def run_check(text, published_at, *, llm, web, runner=pipeline.run):
+async def run_check(text, published_at, *, llm, web, runner=None):
     text = normalize(text)
     if validate(text):
         return {"status": "invalid_input", "reason": "expected_1_to_16000_characters", "cards": []}
+    if runner is None:
+        from fact_agent.pipeline import run as runner
+
     try:
         report = await asyncio.wait_for(
             runner(text, llm, web, telegram=None, published_at=published_at), TIMEOUT
@@ -188,8 +188,26 @@ def expanded(card):
     return card.get("status") == "incomplete" or card.get("verdict") in {"refutes", "insufficient_data"}
 
 
+READ_FAILURES = {
+    "tls_certificate_error": "Не удалось проверить сертификат сайта",
+    "connect_timeout": "Сайт не ответил при подключении",
+    "read_timeout": "Истекло время ожидания страницы",
+    "access_challenge": "Сайт просит пройти проверку посетителя",
+    "access_denied": "Сайт ограничил доступ к странице",
+    "empty_document": "В документе нет доступного текста",
+    "pdf_error": "Не удалось прочитать PDF",
+    "page_too_large": "Документ превышает лимит размера",
+    "unsupported_content_type": "Формат документа не поддерживается",
+    "redirect_outside_registry": "Переход ведёт за пределы разрешённых сайтов",
+    "redirect_limit": "Слишком много перенаправлений",
+    "network_error": "Ошибка сети при чтении страницы",
+}
+
+
 def step_label(step):
     code = step.get("status")
+    if code == "read_error":
+        return READ_FAILURES.get(step.get("reason"), STEPS[code])
     if code and re.fullmatch(r"http_[0-9]{3}", code):
         if step.get("operation") == "search":
             return f"Ошибка поиска (HTTP {code[5:]})"

@@ -1,8 +1,13 @@
 import asyncio
 import base64
+from contextlib import contextmanager
 from dataclasses import dataclass
 from io import BytesIO
 import json
+import logging
+import re
+import ssl
+from threading import get_ident
 from time import monotonic
 from urllib.parse import urldefrag, urljoin, urlsplit
 from xml.etree import ElementTree
@@ -14,10 +19,57 @@ from pypdf.errors import PyPdfError
 from .cache import AsyncLRU
 from .contracts import Candidate, SearchResult
 from .excerpts import parse_html, select_excerpt
+from .langfuse_client import observe
 
 
 SEARCH_URL = "https://searchapi.api.cloud.yandex.net/v2/web/search"
 MAX_BYTES = 4_000_000
+
+
+def read_error_reason(exc):
+    """Keep the trace diagnostic stable without copying a server message into the log."""
+    if isinstance(exc, ssl.SSLCertVerificationError) or (
+        isinstance(exc, httpx.ConnectError) and "CERTIFICATE_VERIFY_FAILED" in str(exc)
+    ):
+        return "tls_certificate_error"
+    if isinstance(exc, httpx.ConnectTimeout):
+        return "connect_timeout"
+    if isinstance(exc, httpx.ReadTimeout):
+        return "read_timeout"
+    if isinstance(exc, httpx.RequestError):
+        return "network_error"
+    if isinstance(exc, PyPdfError):
+        return "pdf_error"
+    if isinstance(exc, ValueError) and str(exc) in {
+        "redirect_outside_registry", "redirect_limit", "page_too_large", "unsupported_content_type",
+        "access_challenge", "access_denied", "empty_document",
+    }:
+        return str(exc)
+    return "document_error"
+
+
+@contextmanager
+def pdf_reference_warnings():
+    """Limit repeated bad xref warnings to the current synchronous PDF parse."""
+    logger = logging.getLogger("pypdf._reader")
+    owner = get_ident()
+    total = 0
+
+    def keep(record):
+        nonlocal total
+        if (get_ident() == owner and record.levelno == logging.WARNING
+                and str(record.msg).startswith("Ignoring wrong pointing object ")):
+            total += 1
+            return total == 1
+        return True
+
+    logger.addFilter(keep)
+    try:
+        yield
+    finally:
+        logger.removeFilter(keep)
+        if total > 1:
+            logger.warning("PDF contains %d invalid object references, first warning shown above", total)
 
 
 def relevant_excerpt(text, queries):
@@ -97,22 +149,42 @@ class Yandex:
                     blob.extend(chunk)
                     if len(blob) > MAX_BYTES:
                         raise ValueError("page_too_large")
-            if "pdf" in mime or blob.startswith(b"%PDF"):
-                scope = 'pdf_first_10_pages'
-                reader = PdfReader(BytesIO(blob))
-                paragraphs = []
-                for page in reader.pages[:10]:
-                    paragraphs.append(page.extract_text() or "")
-                text = "\n".join(paragraphs)
-            elif "html" in mime:
-                text, scope = parse_html(bytes(blob), passages, queries)
-            else:
-                raise ValueError("unsupported_content_type")
-            if not text.strip():
-                raise ValueError("empty_document")
             url = urldefrag(url).url
-            excerpt, offset, info = select_excerpt(text, passages, queries)
-            info.update(parser_scope=scope, document_chars=len(text))
+            is_pdf = "pdf" in mime or blob.startswith(b"%PDF")
+            with observe("parse_pdf" if is_pdf else "parse_html",
+                         {"url": url, "mime": mime, "bytes": len(blob),
+                          "passages": passages, "queries": queries}) as parser:
+                if is_pdf:
+                    scope = 'pdf_first_10_pages'
+                    with pdf_reference_warnings():
+                        reader = PdfReader(BytesIO(blob))
+                        paragraphs = []
+                        for page in reader.pages[:10]:
+                            paragraphs.append(page.extract_text() or "")
+                    text = "\n".join(paragraphs)
+                elif "html" in mime:
+                    text, scope = parse_html(bytes(blob), passages, queries)
+                    # Some hosts serve an interstitial with HTTP 200 instead of an article.
+                    heading = text.strip().partition("\n")[0].strip()
+                    if re.fullmatch(r"(?:403[ :.-]*)?(?:access denied|forbidden|доступ (?:к сайту \S+ )?запрещ[её]н)[.!]?",
+                                    heading, re.I):
+                        raise ValueError("access_denied")
+                    if (not heading and b"captcha" in blob.lower()) or re.fullmatch(
+                        r"подтвердите,? что вы не робот[.!]?|verify you are human[.!]?", heading, re.I
+                    ):
+                        raise ValueError("access_challenge")
+                else:
+                    raise ValueError("unsupported_content_type")
+                if not text.strip():
+                    raise ValueError("empty_document")
+                parser.update(output={"scope": scope, "document_chars": len(text),
+                                      "text_preview": text[:1000]})
+            with observe("select_excerpt", {"url": url, "passages": passages, "queries": queries}) as tool:
+                excerpt, offset, info = select_excerpt(text, passages, queries)
+                info.update(parser_scope=scope, document_chars=len(text))
+                anchor = info["anchor_span"]
+                tool.update(output={**info, "excerpt_text": excerpt,
+                                    "matched_text": text[anchor[0]:anchor[1]] if anchor else None})
             return Candidate(id=url, source_id=urlsplit(url).hostname, url=url, text=excerpt,
                              text_offset=offset, excerpt_info=info)
         raise ValueError("redirect_limit")
@@ -125,42 +197,54 @@ class Yandex:
         pending = {}
         for query in queries:
             step = {"branch": "yandex", "query": query, "operation": "search"}
-            try:
-                payload = {"responseFormat": "FORMAT_XML",
-                           "query": {"searchType": "SEARCH_TYPE_RU", "queryText": query}}
-                if self.folder_id:
-                    payload["folderId"] = self.folder_id
-                key = json.dumps(payload, sort_keys=True, ensure_ascii=False)
-                hits, step["cache"] = await self._search_cache.get(key, self._fetch_urls, payload)
-                matches = []
-                for hit in hits:
-                    if allowed(hit.url, self.hosts):
-                        url = urldefrag(hit.url).url
-                        matches.append(url)
-                        entry = pending.setdefault(url, {'passages': [], 'queries': []})
-                        entry['passages'].extend(p for p in hit.passages if p not in entry['passages'])
-                        if query not in entry['queries']:
-                            entry['queries'].append(query)
-                step.update(status="ok" if matches else ("filtered" if hits else "empty"),
-                            returned=len(hits), matched=matches,
-                            hits=[dict(url=h.url, title=h.title, passages=list(h.passages)) for h in hits])
-            except httpx.HTTPStatusError as exc:
-                step.update(status=f"http_{exc.response.status_code}")
-            except (httpx.RequestError, ElementTree.ParseError, ValueError, TypeError, KeyError):
-                step.update(status="search_error")
+            with observe("yandex_query", {"query": query, "hosts": sorted(self.hosts)}) as tool:
+                try:
+                    payload = {"responseFormat": "FORMAT_XML",
+                               "query": {"searchType": "SEARCH_TYPE_RU", "queryText": query}}
+                    if self.folder_id:
+                        payload["folderId"] = self.folder_id
+                    key = json.dumps(payload, sort_keys=True, ensure_ascii=False)
+                    hits, step["cache"] = await self._search_cache.get(key, self._fetch_urls, payload)
+                    matches = []
+                    for hit in hits:
+                        if allowed(hit.url, self.hosts):
+                            url = urldefrag(hit.url).url
+                            matches.append(url)
+                            entry = pending.setdefault(url, {'passages': [], 'queries': []})
+                            entry['passages'].extend(p for p in hit.passages if p not in entry['passages'])
+                            if query not in entry['queries']:
+                                entry['queries'].append(query)
+                    step.update(status="ok" if matches else ("filtered" if hits else "empty"),
+                                returned=len(hits), matched=matches,
+                                hits=[dict(url=h.url, title=h.title, passages=list(h.passages)) for h in hits])
+                except httpx.HTTPStatusError as exc:
+                    step.update(status=f"http_{exc.response.status_code}")
+                except (httpx.RequestError, ElementTree.ParseError, ValueError, TypeError, KeyError):
+                    step.update(status="search_error")
+                tool.update(output=step, level="DEFAULT" if step["status"] in
+                            {"ok", "filtered", "empty"} else "ERROR")
             result.steps.append(step)
-        picked = [url for url in pending if url not in seen][:limit]
-        for url in picked:
+        unread = [url for url in pending if url not in seen]
+        for index, original in enumerate(unread[:limit]):
+            url = original
+            # Only spend the final slot on a different host if every read so far failed.
+            if index and index == limit - 1 and not result.candidates:
+                tried = {urlsplit(previous).hostname for previous in unread[:index]}
+                url = next((other for other in unread[index:] if urlsplit(other).hostname not in tried), original)
             step = {"branch": "yandex", "operation": "read", "url": url}
-            try:
-                seen.add(url)
-                candidate = await self.read_page(url, pending[url]['queries'], pending[url]['passages'])
-                seen.add(candidate.id)
-                result.candidates.append(candidate)
-                step.update(status="ok", candidate_id=candidate.id, excerpt=candidate.excerpt_info)
-            except httpx.HTTPStatusError as exc:
-                step.update(status=f"http_{exc.response.status_code}")
-            except (httpx.RequestError, PyPdfError, ValueError, KeyError, OSError):
-                step.update(status="read_error")
+            if url != original:
+                step["selection_reason"] = "untried_host_after_read_failures"
+            with observe("read_page", {"url": url, **pending[url]}) as tool:
+                try:
+                    seen.add(url)
+                    candidate = await self.read_page(url, pending[url]['queries'], pending[url]['passages'])
+                    seen.add(candidate.id)
+                    result.candidates.append(candidate)
+                    step.update(status="ok", candidate_id=candidate.id, excerpt=candidate.excerpt_info)
+                except httpx.HTTPStatusError as exc:
+                    step.update(status=f"http_{exc.response.status_code}")
+                except (httpx.RequestError, PyPdfError, ValueError, KeyError, OSError) as exc:
+                    step.update(status="read_error", reason=read_error_reason(exc))
+                tool.update(output=step, level="DEFAULT" if step["status"] == "ok" else "WARNING")
             result.steps.append(step)
         return result
