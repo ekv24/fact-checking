@@ -1,0 +1,146 @@
+# Local trace viewer. Start from this directory after running setup.py.
+name: sverka-langfuse
+
+x-limits: &common
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options: {max-size: "10m", max-file: "3"}
+
+x-health: &health
+  interval: 5s
+  timeout: 5s
+  retries: 20
+  start_period: 15s
+
+x-langfuse: &langfuse
+  HOSTNAME: 0.0.0.0
+  NEXTAUTH_URL: http://127.0.0.1:3000
+  TELEMETRY_ENABLED: "false"
+  NEXT_TELEMETRY_DISABLED: "1"
+  SALT: ${SALT:?run setup.py}
+  ENCRYPTION_KEY: ${ENCRYPTION_KEY:?run setup.py}
+  DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:?run setup.py}@postgres:5432/postgres
+  CLICKHOUSE_MIGRATION_URL: clickhouse://clickhouse:9000
+  CLICKHOUSE_URL: http://clickhouse:8123
+  CLICKHOUSE_USER: langfuse
+  CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?run setup.py}
+  CLICKHOUSE_CLUSTER_ENABLED: "false"
+  REDIS_HOST: redis
+  REDIS_PORT: "6379"
+  REDIS_AUTH: ${REDIS_AUTH:?run setup.py}
+  LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT: http://minio:9000
+  LANGFUSE_S3_EVENT_UPLOAD_BUCKET: langfuse
+  LANGFUSE_S3_EVENT_UPLOAD_REGION: auto
+  LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID: langfuse
+  LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:?run setup.py}
+  LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE: "true"
+  LANGFUSE_S3_EVENT_UPLOAD_PREFIX: events/
+  LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT: http://minio:9000
+  LANGFUSE_S3_MEDIA_UPLOAD_BUCKET: langfuse
+  LANGFUSE_S3_MEDIA_UPLOAD_REGION: auto
+  LANGFUSE_S3_MEDIA_UPLOAD_ACCESS_KEY_ID: langfuse
+  LANGFUSE_S3_MEDIA_UPLOAD_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:?run setup.py}
+  LANGFUSE_S3_MEDIA_UPLOAD_FORCE_PATH_STYLE: "true"
+  LANGFUSE_S3_MEDIA_UPLOAD_PREFIX: media/
+
+services:
+  langfuse-web:
+    <<: *common
+    image: langfuse/langfuse:3
+    mem_limit: 2304m
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      postgres: {condition: service_healthy}
+      clickhouse: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      minio: {condition: service_healthy}
+    environment:
+      <<: *langfuse
+      NODE_OPTIONS: --max-old-space-size=1664
+      NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:?run setup.py}
+      AUTH_DISABLE_SIGNUP: "true"
+      LANGFUSE_INIT_ORG_ID: ${LANGFUSE_INIT_ORG_ID:?run setup.py}
+      LANGFUSE_INIT_ORG_NAME: Sverka Local
+      LANGFUSE_INIT_PROJECT_ID: ${LANGFUSE_INIT_PROJECT_ID:?run setup.py}
+      LANGFUSE_INIT_PROJECT_NAME: Sverka
+      LANGFUSE_INIT_PROJECT_PUBLIC_KEY: ${LANGFUSE_INIT_PROJECT_PUBLIC_KEY:?run setup.py}
+      LANGFUSE_INIT_PROJECT_SECRET_KEY: ${LANGFUSE_INIT_PROJECT_SECRET_KEY:?run setup.py}
+      LANGFUSE_INIT_USER_EMAIL: ${LANGFUSE_INIT_USER_EMAIL:?run setup.py}
+      LANGFUSE_INIT_USER_NAME: Local
+      LANGFUSE_INIT_USER_PASSWORD: ${LANGFUSE_INIT_USER_PASSWORD:?run setup.py}
+    healthcheck:
+      <<: *health
+      start_period: 120s
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/public/health?failIfDatabaseUnavailable=true').then(r=>process.exit(r.ok?0:1))"]
+
+  langfuse-worker:
+    <<: *common
+    image: langfuse/langfuse-worker:3
+    mem_limit: 1536m
+    depends_on:
+      langfuse-web: {condition: service_healthy}
+    environment:
+      <<: *langfuse
+      NODE_OPTIONS: --max-old-space-size=1152
+    healthcheck:
+      <<: *health
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3030/api/ready').then(r=>process.exit(r.ok?0:1))"]
+
+  postgres:
+    <<: *common
+    image: postgres:17
+    mem_limit: 512m
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run setup.py}
+    volumes: ["postgres:/var/lib/postgresql/data"]
+    healthcheck:
+      <<: *health
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+
+  clickhouse:
+    <<: *common
+    image: clickhouse/clickhouse-server:25.8
+    mem_limit: 2560m
+    environment:
+      CLICKHOUSE_DB: default
+      CLICKHOUSE_USER: langfuse
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?run setup.py}
+    volumes: ["clickhouse:/var/lib/clickhouse"]
+    healthcheck:
+      <<: *health
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8123/ping"]
+
+  redis:
+    <<: *common
+    image: redis:7
+    mem_limit: 384m
+    environment:
+      REDISCLI_AUTH: ${REDIS_AUTH:?run setup.py}
+    command: ["sh", "-ec", 'exec docker-entrypoint.sh redis-server --requirepass "$$REDISCLI_AUTH" --maxmemory-policy noeviction']
+    volumes: ["redis:/data"]
+    healthcheck:
+      <<: *health
+      test: ["CMD", "redis-cli", "ping"]
+
+  minio:
+    <<: *common
+    image: chainguard/minio:latest
+    mem_limit: 512m
+    entrypoint: ["/bin/sh", "-ec"]
+    command: ["mkdir -p /data/langfuse && exec minio server --address :9000 /data"]
+    environment:
+      MINIO_ROOT_USER: langfuse
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?run setup.py}
+      MINIO_BROWSER: "off"
+    volumes: ["minio:/data"]
+    healthcheck:
+      <<: *health
+      test: ["CMD", "mc", "ready", "local"]
+
+volumes:
+  postgres: {}
+  redis: {}
+  clickhouse: {}
+  minio: {}

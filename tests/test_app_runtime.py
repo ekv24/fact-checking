@@ -4,6 +4,8 @@ import json
 import os
 import stat
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 from threading import Event
 import unittest
@@ -26,12 +28,40 @@ class RuntimeTests(unittest.TestCase):
         reset_runtime(self)
         self.enterContext(patch.dict(os.environ, SVERKA_MAX_RUNS_PER_DAY="100"))
 
+    def test_login_and_saved_examples_do_not_import_live_clients(self):
+        # Other tests import the agent eagerly, so check the UI in a fresh interpreter.
+        check = """
+import sys
+from app import adapter, runtime
+runtime.web_hosts()
+adapter.report_summary({"cards": [{"kind": "opinion"}]})
+heavy = {"fact_agent.__main__", "fact_agent.pipeline", "fact_agent.llm", "fact_agent.yandex",
+         "telethon", "tokenizers", "pypdf", "huggingface_hub", "httpx"}
+print(sorted(heavy.intersection(sys.modules)))
+"""
+        output = subprocess.check_output(
+            [sys.executable, "-c", check], cwd=Path(__file__).resolve().parents[1], text=True,
+        )
+        self.assertEqual(output.strip(), "[]")
+
+    def test_web_hosts_match_cli(self):
+        from fact_agent.__main__ import registry
+        from fact_agent.settings import DEFAULT_WEB_HOSTS
+
+        for value in (None, "", " CBR.ru, , cbr.ru, WWW.CBR.RU, ria.ru "):
+            with self.subTest(value=value), patch.dict(os.environ):
+                if value is None:
+                    os.environ.pop("WEB_HOSTS", None)
+                else:
+                    os.environ["WEB_HOSTS"] = value
+                self.assertEqual(runtime.web_hosts(), registry("WEB_HOSTS", ",".join(DEFAULT_WEB_HOSTS)))
+
     def test_logs_and_saved_output(self):
         with tempfile.TemporaryDirectory() as temp, patch.dict("os.environ", {"SVERKA_LOG_DIR": temp}):
             for model, error in [(Model(), None), (AsyncMock(), "neuraldeep_connection_error")]:
                 if error:
                     model.ask.side_effect = StageError(error)
-                with patch.object(runtime, "NeuralDeep", return_value=model), patch.object(runtime, "Yandex", return_value=branch()):
+                with patch("fact_agent.llm.NeuralDeep", return_value=model), patch("fact_agent.yandex.Yandex", return_value=branch()):
                     report, params = asyncio.run(runtime.live_check(NEWS, "2026-10-23"))
                 run_id = params["run_id"]
                 saved = json.loads((Path(temp) / "runs" / f"{run_id}.json").read_text())

@@ -63,6 +63,32 @@ class ScreenTests(ScreenCase):
         super().setUp()
         self.submit = self.enterContext(patch.object(runtime, "start_check"))
 
+    def test_empty_named_source_is_a_review_hint(self):
+        news = "На tass.ru сообщили об открытии школы."
+        step = dict(branch="yandex", operation="search", query="site:tass.ru открытие школы",
+                    status="empty", returned=0, matched=[], hits=[])
+        card = dict(kind="fact", quote=news, text=news, span=[0,len(news)], status="completed",
+                    gap="no_readable_candidates", verdict="insufficient_data", evidence=[],
+                    trace=[dict(round=1, steps=[step])])
+        self.open_report([card], text=news)
+        self.assertTrue(any("Это не опровергает тезис" in t for t in self.texts(self.app.tabs[0])))
+        self.assertTrue(any("tass.ru" in t for t in self.texts(self.app.tabs[2])))
+        self.assertIn("Не хватило данных", self.app.expander[0].label)
+        self.submit.assert_not_called()
+
+    def test_partial_counterevidence_visible_even_when_confirmed(self):
+        news = "Ставку снизили в мае."
+        url = "https://cbr.ru/1"
+        support = dict(stance="supports", quote=news, direct=True, covers_conditions=True, url=url)
+        against = dict(stance="refutes", quote="Ставку сохранили.", direct=True,
+                       covers_conditions=False, url="https://cbr.ru/2")
+        card = dict(kind="fact", quote=news, text=news, span=[0,len(news)], status="completed",
+                    verdict="supports", evidence=[support,against], trace=[])
+        self.open_report([card], text=news)
+        self.assertTrue(any("Есть цитата против." in t for t in self.texts(self.app.tabs[0])))
+        self.assertIn("Подтверждается", self.app.expander[0].label)
+        self.submit.assert_not_called()
+
     def test_authentication(self):
         self.assertFalse(self.app.text_area)
         self.app.text_input(key="password").set_value("неверный")

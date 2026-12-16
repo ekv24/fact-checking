@@ -11,6 +11,7 @@ from dotenv import load_dotenv
 import streamlit as st
 
 from app import adapter, runtime
+from fact_agent.heuristics import diagnose
 
 
 EXAMPLES = Path(__file__).with_name("examples")
@@ -234,6 +235,16 @@ def evidence_tab(card, number):
 
 
 def trace_tab(card):
+    review = card.get("diagnostics") or diagnose(card)
+    if review["sources"]:
+        st.caption("Упомянутые источники")
+        for item in review["sources"]:
+            if item["status"] == "read":
+                st.text(f'{item["source"]} · материал прочитан')
+            else:
+                for flag in review["flags"]:
+                    if flag["source"] == item["source"] and flag["code"].startswith("source_"):
+                        st.text(flag["message"])
     gap = card.get("gap")
     if gap:
         st.text(f"Причина остановки: {adapter.INSUFFICIENT.get(gap) or adapter.INCOMPLETE.get(gap) or gap}")
@@ -243,6 +254,8 @@ def trace_tab(card):
         for query in record.get("plan", {}).get("yandex", []):
             st.text(f"Запрос: {query.get('q', '')}\nЦель: {query.get('intent', '')}")
         for step in record.get("steps", []):
+            if step.get("selection_reason") == "untried_host_after_read_failures":
+                st.caption("Страницы не открылись. Последняя попытка в раунде отдана другому сайту.")
             subject = step.get("query") or step.get("url") or "Поиск"
             st.text(f"{subject} · {adapter.step_label(step)}")
         for decision in record.get("critic", []):
@@ -290,6 +303,15 @@ def render_card(card, number, span_note):
             reason = adapter.card_reason(card)
             if reason:
                 st.text(f"Почему: {reason}")
+            review = card.get("diagnostics") or diagnose(card)
+            already_shown = {"incomplete", "conflicting_evidence"}
+            if category == "counterevidence" and card.get("status") != "incomplete":
+                already_shown.add("partial_refutation")
+            hints = [f for f in review["flags"] if f["code"] not in already_shown]
+            if hints:
+                st.caption("На что обратить внимание")
+                for flag in hints:
+                    st.text(flag["message"])
             if card.get("status") == "incomplete":
                 st.warning("Проверка прервалась, вывода нет."
                            + (" Цитаты ниже найдены до сбоя." if evidence else ""))
@@ -380,6 +402,11 @@ def report_screen():
                 f"Ветки поиска: {', '.join(report.get('search_branches', [])) or '—'}\n"
                 f"Сайты поиска: {', '.join(state.params.get('hosts', [])) or '—'}\n"
                 f"Вызовов модели: {state.params.get('model_calls', '—')}")
+        trace_id = report.get("langfuse_trace_id")
+        if trace_id and re.fullmatch(r"[a-f0-9]{32}", trace_id):
+            st.link_button("Открыть трассу в локальном Langfuse",
+                           f"http://127.0.0.1:3000/project/sverka/traces/{trace_id}")
+            st.code(trace_id, language=None)
         st.download_button("Скачать JSON", json.dumps(state.report, ensure_ascii=False, indent=2),
                            file_name=f"{filename}.json", mime="application/json", on_click="ignore")
 

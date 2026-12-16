@@ -44,9 +44,9 @@ class Critique(Contract):
 class Passage(Contract):
     candidate_id: str = Field(max_length=8)
     quote: str = Field(min_length=1, max_length=700)
+    covers_conditions: bool
     stance: Literal["supports", "refutes", "context"]
     direct: bool
-    covers_conditions: bool
     rationale: str = Field(min_length=1, max_length=300)
 
 
