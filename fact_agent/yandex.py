@@ -26,6 +26,11 @@ SEARCH_URL = "https://searchapi.api.cloud.yandex.net/v2/web/search"
 MAX_BYTES = 4_000_000
 
 
+def site(url):
+    """Treat www and the bare hostname as one site."""
+    return (urlsplit(url).hostname or "").removeprefix("www.")
+
+
 def read_error_reason(exc):
     """Keep the trace diagnostic stable without copying a server message into the log."""
     if isinstance(exc, ssl.SSLCertVerificationError) or (
@@ -229,8 +234,8 @@ class Yandex:
             url = original
             # Only spend the final slot on a different host if every read so far failed.
             if index and index == limit - 1 and not result.candidates:
-                tried = {urlsplit(previous).hostname for previous in unread[:index]}
-                url = next((other for other in unread[index:] if urlsplit(other).hostname not in tried), original)
+                tried = {site(previous) for previous in unread[:index]}
+                url = next((other for other in unread[index:] if site(other) not in tried), original)
             step = {"branch": "yandex", "operation": "read", "url": url}
             if url != original:
                 step["selection_reason"] = "untried_host_after_read_failures"
