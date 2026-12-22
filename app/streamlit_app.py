@@ -208,7 +208,8 @@ def render_evidence(item, key, *, show_direct=False, warn_coverage=True):
     if rationale:
         st.caption("Комментарий агента")
         # Агент называет документы внутренними номерами D1, D2.
-        st.text(re.sub(r"\b([Дд]окумент\w*\s+)?D(\d+)\b", lambda m: (m[1] or "документ ") + m[2], rationale))
+        st.text(re.sub(r"\b([Дд]окумент\w*\s+)?D(\d+)\b", lambda m: (m[1] or "документ ") + m[2],
+                       adapter.comment_text(rationale)))
 
 
 STANCES = {"supports": "Цитата за", "refutes": "Цитата против", "context": "Контекст"}
@@ -245,6 +246,11 @@ def trace_tab(card):
                 for flag in review["flags"]:
                     if flag["source"] == item["source"] and flag["code"].startswith("source_"):
                         st.text(flag["message"])
+    notes = [f["message"] for f in review["flags"] if f["code"] in adapter.TECHNICAL_FLAGS]
+    if notes:
+        st.caption("Заметки о поиске")
+        for note in notes:
+            st.text(note)
     gap = card.get("gap")
     if gap:
         st.text(f"Причина остановки: {adapter.INSUFFICIENT.get(gap) or adapter.INCOMPLETE.get(gap) or gap}")
@@ -304,7 +310,7 @@ def render_card(card, number, span_note):
             if reason:
                 st.text(f"Почему: {reason}")
             review = card.get("diagnostics") or diagnose(card)
-            already_shown = {"incomplete", "conflicting_evidence"}
+            already_shown = {"incomplete", "conflicting_evidence"} | adapter.TECHNICAL_FLAGS
             if category == "counterevidence" and card.get("status") != "incomplete":
                 already_shown.add("partial_refutation")
             hints = [f for f in review["flags"] if f["code"] not in already_shown]
@@ -378,13 +384,12 @@ def report_screen():
                      disabled=disabled or current is not None)
     st.button("Проверить другой текст", key="edit_top", on_click=edit)
     html, omitted = adapter.news_highlights(state.report_text, cards)
-    st.html(html)
     if cards:
-        present = {adapter.card_category(card) for card in cards}
-        legend = [f"{color}: {label}" for key, (label, color, _) in adapter.CATEGORIES.items() if key in present]
-        if interrupted and "incomplete" not in present:
-            legend.append("пунктир и ⚠: проверка прервалась")
-        st.caption(" · ".join(legend) + ". В скобках номер карточки.")
+        news, side = st.columns([3, 1], gap="medium")
+        news.html(html)
+        side.html(adapter.legend(cards))
+    else:
+        st.html(html)
     filename = state.example or state.params.get("run_id", "report")
     for number, card in enumerate(cards, 1):
         try:
@@ -416,6 +421,7 @@ def main():
     load_dotenv(Path(".env"))
     runtime.log_directory()
     st.html('<style>[data-testid="stStatusWidget"]{display:none}'
+            '[data-testid="stMainBlockContainer"]{max-width:960px}'
             '@media(max-width: 600px){.st-key-report_summary h3{font-size:1.25rem;line-height:1.35}}</style>')
     st.title("Сверка")
     if not os.getenv("SVERKA_LOGIN") or not os.getenv("SVERKA_PASSWORD"):

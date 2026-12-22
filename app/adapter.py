@@ -215,6 +215,34 @@ def step_label(step):
     return STEPS.get(code, code or "Исход неизвестен")
 
 
+def comment_text(value):
+    """Модель обрывает комментарий на 300 знаках, поэтому показываем только целые предложения."""
+    value = value.strip()
+    if len(value) < 299 or value[-1] in ".!?…»)":
+        return value
+    end = max(value.rfind(mark) for mark in (". ", "! ", "? "))
+    return value[:end + 1] if end > 0 else value + "…"
+
+
+def legend(cards):
+    """Цвета из текста новости с расшифровкой, по одной строке на статус."""
+    present = {card_category(card) for card in cards}
+    rows = [(color, "1px dashed currentColor" if key == "incomplete" else "0", label)
+            for key, (label, _, color) in CATEGORIES.items() if key in present]
+    if "incomplete" not in present and any(card.get("status") == "incomplete" for card in cards):
+        rows.append(("transparent", "1px dashed currentColor", "проверка прервалась"))
+    items = "".join(
+        f'<div style="display: flex; align-items: center; gap: .5rem">'
+        f'<span style="flex: none; width: .9rem; height: .9rem; border-radius: 3px; '
+        f'background: {color}; border: {border}"></span>{escape(label)}</div>' for color, border, label in rows)
+    return (f'<div style="display: flex; flex-wrap: wrap; gap: .35rem 1rem; font-size: .85rem; '
+            f'color: color-mix(in srgb, currentColor 70%, gray)">{items}</div>')
+
+
+# Заметки о работе поиска. Читателю новости они не помогают, поэтому живут в «Ходе поиска».
+TECHNICAL_FLAGS = {"context_covers", "access_limited", "same_publisher", "read_limit", "round_limit", "quote_mismatch"}
+
+
 def escape_label(value):
     # Заголовок expander понимает Markdown, LaTeX и директивы Streamlit, поэтому экранируем всю пунктуацию.
     return re.sub(f"([{re.escape(string.punctuation)}])", r"\\\1", " ".join(value.splitlines()))

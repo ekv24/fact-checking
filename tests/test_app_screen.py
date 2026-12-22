@@ -207,7 +207,8 @@ class ScreenTests(ScreenCase):
             self.assertEqual(len(main.warning), 1)
             self.assertIn("Цитата против", [c.value for c in main.caption])
             self.assertIn("**Цитата против**", [m.value for m in quotes.markdown])
-            self.assertTrue(any("пунктир и ⚠" in c.value for c in self.app.caption))
+            self.assertTrue(any("1px dashed" in h.proto.body and "проверка прервалась" in h.proto.body
+                                for h in self.app.get("html")))
             self.assertFalse(quotes.warning)
             self.assertIn("<b>Цитата</b>", self.texts(self.app))
             self.assertFalse(self.app.get("link_button"))
@@ -254,7 +255,7 @@ class ScreenTests(ScreenCase):
             self.assertIn("полная за", shown)
             self.assertIn("полная против" if coverage else "слабая против", shown)
             self.assertNotIn("слабая за", shown)
-            self.assertTrue(any(c.value.startswith("Оранжевый") for c in self.app.caption))
+            self.assertTrue(any("</span>есть цитата против</div>" in h.proto.body for h in self.app.get("html")))
 
     def test_missing_unknown_and_context_stances(self):
         card = {"kind": "fact", "evidence": [{"quote": "первая"}, {"stance": "future", "quote": "вторая"},
@@ -312,13 +313,23 @@ class ScreenTests(ScreenCase):
             self.assertEqual(self.app.warning[0].value, label)
             self.assertIn("Повторить (платно)", [b.label for b in self.app.button])
 
+    def test_search_notes_stay_out_of_the_main_tab(self):
+        evidence = [{"stance": "context", "covers_conditions": True, "quote": "Цитата", "url": "https://rbc.ru/1"}]
+        self.open_report([{"kind": "fact", "status": "completed", "verdict": "insufficient_data",
+                           "gap": "missing_direct_evidence", "evidence": evidence}])
+        main, _, trace = self.app.tabs
+        note = "Для контекстной цитаты отмечено полное покрытие условий."
+        self.assertNotIn(note, self.texts(main))
+        self.assertNotIn("На что обратить внимание", [c.value for c in main.caption])
+        self.assertIn(note, self.texts(trace))
+
     def test_source_caption_and_agent_comment(self):
         path = "cbr.ru/2025/10/24/" + "x" * 60
         rationale = "Документ D1 указывает, что в D2 сказано иначе. ".ljust(300, "а")
         item = {"url": "https://www." + path + "?query=ignored", "published_at": "2025-10-23T22:30:00Z",
                 "rationale": rationale}
         self.open_report([{"kind": "fact", "evidence": [item]}])
-        comment = rationale.replace("D1", "1").replace("D2", "документ 2")
+        comment = "Документ 1 указывает, что в документ 2 сказано иначе."
         for tab in self.app.tabs[:2]:
             source = tab.get("html")[0].proto.body
             self.assertIn(path[:59] + "… · опубликовано 24.10.2025", source)
