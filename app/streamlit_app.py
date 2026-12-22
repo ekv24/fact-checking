@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 from dotenv import load_dotenv
 import streamlit as st
 
-from app import adapter, runtime
+from app import adapter, runtime, scheme
 from fact_agent.heuristics import diagnose
 
 
@@ -198,34 +198,34 @@ def render_evidence(item, key, *, comment=True, warn_coverage=True):
         st.caption("Цитата совпадает с фразой не во всём")
     text = adapter.plain_comment(item.get("rationale")) if comment else ""
     if text:
-        st.text(f"Агент: {text}")
+        agent_note(text)
 
 
-def card_details(card, review, number, best):
-    text = card.get("text") or ""
-    if text.strip() and text.split() != (card.get("quote") or "").split():
-        st.markdown("**Как агент понял фразу**")
-        st.text(text)
-    comments = [text for item in best if (text := adapter.plain_comment(item.get("rationale")))]
-    if comments and adapter.card_category(card) in adapter.VERDICTS:
-        st.markdown("**Почему агент так решил**")
-        for text in comments:
-            st.text(text)
-    others = [item for item in card.get("evidence") or [] if not any(item is shown for shown in best)]
-    if others:
-        st.markdown("**Другие цитаты**")
-        agreed = adapter.card_category(card) in adapter.VERDICTS
-        mixed = len({item.get("stance") for item in card["evidence"]}) > 1
-        for i, item in enumerate(others):
-            if mixed:
-                st.caption(STANCES.get(item.get("stance"), NO_STANCE))
-            render_evidence(item, f"source_{number}_{i}", comment=not agreed or item.get("stance") != card["verdict"])
-    st.markdown("**Как искал агент**")
-    st.html(adapter.search_timeline(card))
+def agent_note(comment):
+    """Текст модели без разметки: знаки доллара и ссылки в нём не должны срабатывать."""
+    st.html(f'<div class="sv-note">Агент: {escape(comment)}</div>')
+
+
+def drawing(build, report):
+    """Схема необязательна: ошибка в одной карточке не должна закрыть весь отчёт."""
+    try:
+        return build(report)
+    except Exception as exc:
+        runtime.log_event(runtime.log_directory(), state.params.get("run_id"), error_code=type(exc).__name__)
+        return ""
+
+
+def card_details(card, review, best):
+    text = scheme.reworded(card)
+    if text:
+        st.text(f"Агент понял фразу так: {text}")
+    st.html(scheme.claim_scheme(card, best))
+    if adapter.card_category(card) in adapter.VERDICTS:
+        for item in best:
+            if comment := adapter.plain_comment(item.get("rationale")):
+                agent_note(comment)
     for flag in review["flags"]:
-        if flag["code"] == "read_limit":
-            st.caption("Прочитаны не все найденные страницы")
-        elif flag["code"] != "same_publisher" and (
+        if flag["code"] not in ("same_publisher", "read_limit") and (
                 flag["code"] in adapter.TECHNICAL_FLAGS or flag["code"].startswith("source_")):
             st.caption(flag["message"])
 
@@ -249,11 +249,12 @@ def conclusion(card, category):
 
 
 def render_card(card, number, span_note):
-    st.html(adapter.card_heading(card, number))
-    if span_note:
-        st.caption(span_note)
+    """Слева фраза из новости с выводом, справа цитата из источника."""
     category = adapter.card_category(card)
     if category == "unchecked":
+        st.html(adapter.card_heading(card, number))
+        if span_note:
+            st.caption(span_note)
         st.text("Мнения агент не проверяет" if card["kind"] == "opinion"
                 else "Здесь нечего сверить с источниками")
         return
@@ -265,42 +266,57 @@ def render_card(card, number, span_note):
     if not best and evidence:
         best = [adapter.best_evidence(card)]
     interrupted = card.get("status") == "incomplete"
+    agreed = category in adapter.VERDICTS
     reason = conclusion(card, category)
-    if reason:
-        (st.warning if interrupted else st.text)(reason)
     review = card.get("diagnostics") or diagnose(card)
-    if not best and not interrupted:
-        st.text("Агент не нашёл цитат")
-    for index, item in enumerate(best):
-        stance = item.get("stance")
-        if category not in adapter.VERDICTS or stance != card["verdict"]:
-            st.caption(STANCES.get(stance, NO_STANCE))
-        # Общая причина над цитатой уже говорит о неполном совпадении.
-        told = card.get("gap") == "missing_direct_evidence" or category == "counterevidence" and stance == "refutes"
-        render_evidence(item, f"best_{number}_{index}", comment=category not in adapter.VERDICTS, warn_coverage=not told)
-    if category in adapter.VERDICTS and (site := adapter.single_site(card)):
-        st.caption(f"Все цитаты с одного сайта: {site}" if len(evidence) > 1 else "Нашлась только одна цитата")
-    hidden = {"incomplete", "conflicting_evidence", "one_source"} | adapter.TECHNICAL_FLAGS
-    if category == "counterevidence" and not interrupted:
-        hidden.add("partial_refutation")
-    for flag in review["flags"]:
-        if flag["code"] not in hidden:
-            st.caption(flag["message"])
+    if best:
+        phrase, source = st.columns(2, gap="medium")
+    else:
+        phrase = source = st.container()
+    with phrase:
+        st.html(adapter.card_heading(card, number))
+        if span_note:
+            st.caption(span_note)
+        if reason:
+            (st.warning if interrupted else st.text)(reason)
+        if not best and not interrupted:
+            st.text("Агент не нашёл цитат")
+        if len(best) == 1 and not agreed and (comment := adapter.plain_comment(best[0].get("rationale"))):
+            agent_note(comment)
+        hidden = {"incomplete", "conflicting_evidence", "one_source"} | adapter.TECHNICAL_FLAGS
+        if category == "counterevidence" and not interrupted:
+            hidden.add("partial_refutation")
+        for flag in review["flags"]:
+            if flag["code"] not in hidden:
+                st.caption(flag["message"])
+    with source:
+        for index, item in enumerate(best):
+            stance = item.get("stance")
+            if not agreed or stance != card["verdict"]:
+                st.caption(STANCES.get(stance, NO_STANCE))
+            # Общая причина слева уже говорит о неполном совпадении.
+            told = card.get("gap") == "missing_direct_evidence" or category == "counterevidence" and stance == "refutes"
+            render_evidence(item, f"best_{number}_{index}", comment=len(best) > 1, warn_coverage=not told)
+        if agreed and (site := adapter.single_site(card)):
+            st.caption(f"Все цитаты с одного сайта: {site}" if len(evidence) > 1 else "Нашлась только одна цитата")
     more = len(evidence) - len(best)
-    label = f"Ещё {adapter.count_quotes(more)} и ход поиска" if more > 0 else "Ход поиска"
+    label = f"Ещё {scheme.counted(more, 'цитата', 'цитаты', 'цитат')} и ход поиска" if more > 0 else "Ход поиска"
     with st.expander(label, key=f"details_{state.report_number}_{number}"):
-        card_details(card, review, number, best)
+        card_details(card, review, best)
 
 
 def about_check(report, checked_at):
+    if picture := drawing(scheme.run_scheme, report):
+        with st.container(border=True, key="run"):
+            st.html(f'<h2 class="sv-title">Как агент проверял</h2>{picture}')
     with st.expander("Об этой проверке", key=f"about_{state.report_number}"):
-        st.write("«Подтверждается» и «Опровергается» агент ставит, когда нашёл цитату, которая покрывает фразу целиком. "
-                 "Если совпало не всё (кто, что, когда, сколько) или источники спорят, будет «Не хватило данных».")
-        st.write("Надёжность источников агент не оценивает, поэтому перед выводами откройте ссылку.")
+        st.write("Вывод появляется, только если цитата совпала с фразой целиком: кто, что, когда, сколько. "
+                 "Надёжность сайтов агент не оценивает, откройте ссылку сами.")
         hosts = dict.fromkeys(host.strip().lower().removeprefix("www.") for host in state.params.get("hosts", []))
         if hosts:
-            st.write("Сайты поиска: " + ", ".join(hosts))
-        st.text(f"Время проверки: {checked_at}\nДата публикации: {state.report_date or 'не указана'}")
+            st.caption("Сайты поиска: " + ", ".join(hosts))
+        published = adapter.format_date(state.report_date, "%d.%m.%Y", fallback="не указана")
+        st.caption(f"Проверено {checked_at}. Дата публикации: {published}.")
         trace_id = report.get("langfuse_trace_id")
         if trace_id and re.fullmatch(r"[a-f0-9]{32}", trace_id):
             st.link_button("Открыть трассу в локальном Langfuse",
@@ -339,6 +355,8 @@ def report_screen():
     html, omitted = adapter.news_highlights(state.report_text, cards)
     if cards:
         st.html(adapter.summary_line(cards))
+        if line := drawing(scheme.run_line, report):
+            st.caption(line)
     with st.container(key="news"):
         st.html(html)
     for number, card in enumerate(cards, 1):

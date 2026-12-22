@@ -78,9 +78,27 @@ print(sorted(heavy.intersection(sys.modules)))
                     self.assertEqual(event["outcome"], error or "ok")
                 self.assertEqual(events[0]["stage"], Extraction.__name__)
                 self.assertEqual(params["model_calls"], len(events) - 1)
+                self.assertIsNone(report["usage"]["rub"])
+                self.assertEqual("claim_1" in report["usage"]["claims"], error is None)
                 self.assertEqual(events[-1]["error_code"], error)
                 self.assertEqual(events[-1]["text_length"], len(NEWS))
                 self.assertEqual(events[-1]["cards"], len(report["cards"]))
+
+    def test_usage_is_counted_per_claim(self):
+        def row(name, seconds, kind="tool", **fields):
+            return {"name": name, "kind": kind, "seconds": seconds, **fields}
+
+        rows = [row("sverka", 30, "agent"),
+                row("Extraction", 3, "generation", usage_details={"input": 1_000_000, "output": 0}),
+                row("claim_1", 20, "span"), row("yandex_query", 1, output={"cache": "miss"}),
+                row("yandex_query", 1, output={"cache": "hit"}), row("read_page", 2),
+                row("Critique", 5, "generation", usage_details={"input": 0, "output": 1_000_000})]
+        usage = runtime.usage_summary(rows, (10, 20))
+        self.assertEqual(usage["seconds"], 30)
+        self.assertAlmostEqual(usage["rub"], 30 + runtime.SEARCH_RUB)
+        self.assertAlmostEqual(usage["claims"]["claim_1"].pop("rub"), 20 + runtime.SEARCH_RUB)
+        self.assertEqual(usage["claims"], {"claim_1": {"model": 5, "search": 2, "read": 2}})
+        self.assertIsNone(runtime.usage_summary(rows, None)["rub"])
 
     def test_worker_admits_one_job_and_releases_lock_after_error(self):
         started, finish = Event(), Event()

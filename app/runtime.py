@@ -99,6 +99,57 @@ def elapsed_ms(start):
     return round((monotonic() - start) * 1000)
 
 
+SEARCH_RUB = .48  # синхронный запрос Yandex Search API: 480 ₽ за 1000
+
+
+async def model_rates(http):
+    """Цена модели за миллион токенов на входе и выходе. Без неё стоимость просто не показываем."""
+    from fact_agent.llm import MODEL
+
+    key = os.getenv("NEURALDEEP_API_KEY")
+    if not key:
+        return None
+    try:
+        response = await http.get("https://api.neuraldeep.ru/v1/models", timeout=5,
+                                  headers={"Authorization": f"Bearer {key}"})
+        response.raise_for_status()
+        price = next(row["pricing"] for row in response.json()["data"] if row["id"] == MODEL)
+        if price["currency"] != "RUB" or price["unit"] != "token":
+            return None
+        return float(price["input_per_1m"]), float(price["output_per_1m"])
+    except Exception:
+        return None
+
+
+def usage_summary(rows, rates):
+    """Время по видам работы и расчётная стоимость, всего и по каждому факту."""
+    phases = {"yandex_query": "search", "read_page": "read"}
+    total = {"seconds": 0, "rub": 0 if rates else None, "claims": {}}
+    claim = None
+    for row in rows:
+        if row["name"].startswith("claim_"):
+            claim = total["claims"][row["name"]] = {"model": 0, "search": 0, "read": 0, "rub": 0 if rates else None}
+        phase = "model" if row["kind"] == "generation" else phases.get(row["name"])
+        if row["name"] == "sverka":
+            total["seconds"] = round(row["seconds"], 1)
+        if phase is None:
+            continue
+        rub = 0
+        if rates and phase == "model":
+            tokens = row.get("usage_details") or {}
+            rub = (tokens.get("input", 0) * rates[0] + tokens.get("output", 0) * rates[1]) / 1e6
+        elif rates and phase == "search":
+            step = row.get("output") or {}
+            rub = SEARCH_RUB if step.get("cache") == "miss" else 0
+        if rates:
+            total["rub"] += rub
+        if claim is not None:
+            claim[phase] += row["seconds"]
+            if rates:
+                claim["rub"] += rub
+    return total
+
+
 class LoggedModel:
     def __init__(self, model, directory, run_id):
         self.model = model
@@ -130,6 +181,7 @@ class LoggedModel:
 async def live_check(text, published_at):
     # Keep search, parsing and model clients off the login and saved-example paths.
     import httpx
+    from fact_agent.langfuse_client import record
     from fact_agent.llm import NeuralDeep
     from fact_agent.yandex import Yandex
 
@@ -140,7 +192,9 @@ async def live_check(text, published_at):
     async with httpx.AsyncClient(timeout=20, follow_redirects=False) as http:
         model = LoggedModel(NeuralDeep(http, os.getenv("NEURALDEEP_API_KEY")), directory, run_id)
         web = Yandex(http, os.getenv("YANDEX_API_KEY"), os.getenv("YANDEX_FOLDER_ID"), set(hosts))
-        report = await adapter.run_check(text, published_at, llm=model, web=web)
+        with record() as rows:
+            report = await adapter.run_check(text, published_at, llm=model, web=web)
+        report["usage"] = usage_summary(rows, await model_rates(http))
     cards = report.get("cards", [])
     error_code = report.get("reason") or next(
         (card.get("gap") for card in cards if card.get("status") == "incomplete"), None

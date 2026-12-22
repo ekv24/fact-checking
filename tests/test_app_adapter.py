@@ -6,7 +6,7 @@ from pathlib import Path
 import unittest
 from unittest.mock import AsyncMock, patch
 
-from app import adapter
+from app import adapter, scheme
 from fact_agent.contracts import Candidate
 from fact_agent.llm import StageError
 from test_agent import Model, NEWS, URL, branch
@@ -111,7 +111,7 @@ class AdapterTests(unittest.TestCase):
         self.assertEqual(adapter.single_site(card("https://www.rbc.ru/1", "https://rbc.ru/2")), "rbc.ru")
         self.assertIsNone(adapter.single_site(card("https://ria.ru/1", "https://rbc.ru/2")))
         self.assertIsNone(adapter.single_site({"verdict": "supports", "evidence": None}))
-        self.assertEqual([adapter.count_quotes(n) for n in (1, 2, 5, 11, 21)],
+        self.assertEqual([scheme.counted(n, "цитата", "цитаты", "цитат") for n in (1, 2, 5, 11, 21)],
                          ["1 цитата", "2 цитаты", "5 цитат", "11 цитат", "21 цитата"])
 
     def test_best_evidence(self):
@@ -171,24 +171,62 @@ class AdapterTests(unittest.TestCase):
         self.assertEqual(adapter.format_date("2026-12-08T18:41:15+00:00"), "08.12.2026 21:41 МСК")
         self.assertEqual(adapter.format_date("bad"), "—")
 
-    def test_search_timeline_explains_steps_and_escapes_text(self):
+    def test_claim_scheme_explains_steps_and_escapes_text(self):
         page = "https://rbc.ru/<b>"
-        card = {"trace": [{"round": 1, "plan": {"yandex": [{"q": "<i>запрос", "intent": "найти"}]}, "steps": [
+        shown = {"candidate_id": page, "url": page, "stance": "supports", "quote": "видна", "direct": True,
+                 "covers_conditions": True}
+        other = {"candidate_id": "https://ria.ru/2", "url": "https://ria.ru/2", "stance": "refutes",
+                 "quote": "<script>", "covers_conditions": False}
+        card = {"verdict": "supports", "evidence": [shown, other], "trace": [{"round": 1, "steps": [
             {"operation": "search", "query": "<i>запрос", "status": "ok", "returned": 5, "matched": [page],
              "hits": [{"url": page, "title": "<b>Заголовок"}]},
             {"operation": "search", "query": "site:www.tass.ru ставка", "status": "empty", "hits": None},
             {"operation": "search", "query": "второй", "status": "http_429"},
             {"operation": "read", "url": page, "status": "ok", "candidate_id": page},
+            {"operation": "read", "url": "https://rbc.ru/no", "status": "ok", "candidate_id": "no"},
             {"operation": "read", "url": "https://tass.ru/1", "status": "read_error", "reason": "access_challenge"},
-        ], "critic": [{"candidate_id": page, "decision": "keep", "reason": "о том же"}]}]}
-        html = adapter.search_timeline(card)
-        for text in ("Запросов: 3, прочитано страниц: 1, не открылось: 1", "Искал на tass.ru: ставка",
-                     "rbc.ru: &lt;b&gt;Заголовок", "найдено страниц: 5, на сайтах из списка: 1", "слишком много запросов подряд",
-                     "Прочитана, подошла: о том же", "Сайт просит пройти проверку посетителя"):
+        ], "critic": [{"candidate_id": page, "decision": "keep"}, {"candidate_id": "no", "decision": "reject"}]}]}
+        html = scheme.claim_scheme(card, [shown])
+        for text in ("<b>3</b><span>запроса", "<b>1</b><span>ссылка с сайтов", "<b>2</b><span>страницы прочитаны",
+                     "<b>1</b><span>подошла", "по rbc.ru", "ставка <em>на tass.ru</em>", "1 из 5",
+                     "отказ, слишком часто", "&lt;b&gt;Заголовок", "цитата в карточке", "не подошла",
+                     "цитата против, совпало не всё", "<q>&lt;script&gt;</q>", "сайт просит пройти проверку посетителя"):
             self.assertIn(text, html)
-        self.assertNotIn("<b>", html)
-        self.assertNotIn("<i>", html)
-        self.assertIn("Запросов: 0", adapter.search_timeline({}))
+        self.assertNotIn("видна", html)
+        for raw in ("<i>запрос", "<b>Заголовок", "<script>"):
+            self.assertNotIn(raw, html)
+        self.assertIn("<b>0</b>", scheme.claim_scheme({}, []))
+        unsafe = scheme.claim_scheme({"evidence": [{"url": "javascript:alert(1)", "quote": "ц"}]}, [])
+        self.assertNotIn("href", unsafe)
+
+    def test_run_scheme_shows_basis_time_and_cost(self):
+        step = {"operation": "search", "status": "ok", "matched": ["https://ria.ru/1"], "returned": 1}
+        quote = {"stance": "supports", "direct": True, "covers_conditions": True, "url": "https://ria.ru/1"}
+        retold = quote | {"direct": False, "url": "https://rbc.ru/1"}
+        report = {"cards": [
+            {"claim_id": "claim_1", "quote": "<b>", "verdict": "supports", "evidence": [quote, retold], "trace": [{"steps": [step]}]},
+            {"claim_id": "claim_2", "verdict": "insufficient_data", "trace": [{"steps": [step]}]},
+            {"kind": "opinion", "trace": []}]}
+        html = scheme.run_scheme(report)
+        self.assertEqual(html.count('class="sv-row"'), 2)
+        self.assertIn("по ria.ru</span>", html)
+        self.assertIn("точной цитаты не нашлось", html)
+        self.assertNotIn("sv-bar", html)
+        self.assertNotIn("₽", html)
+        self.assertEqual(scheme.run_line(report), "Агент сделал 2 запроса, прочитал 0 страниц и нашёл 2 цитаты")
+        report["usage"] = {"seconds": 99.3, "rub": 8.02, "claims": {
+            "claim_1": {"model": 28, "search": 4, "read": 2, "rub": 1.77}, "claim_2": {"model": 1, "search": 0, "read": 0, "rub": None}}}
+        html = scheme.run_scheme(report)
+        self.assertIn("<b>34 с</b><span>1,8 ₽</span>", html)
+        self.assertIn("&lt;b&gt;", html)
+        self.assertTrue(scheme.run_line(report).endswith("(1 мин 39 с, около 8 ₽)"))
+        self.assertEqual(scheme.run_scheme({"cards": []}) + scheme.run_line({}), "")
+
+    def test_reworded_claim_is_shown_only_when_it_differs(self):
+        same = {"quote": "Ставку снизили до 14% в мае", "text": "Ставку снизили до 14% в мае 2026 года"}
+        self.assertEqual(scheme.reworded(same), "")
+        changed = {"quote": "Годом ранее этот показатель был ниже 6%.", "text": "В декабре 2024 года рост цен составил менее 6%."}
+        self.assertEqual(scheme.reworded(changed), changed["text"])
 
     def test_highlight_and_escaping(self):
         text = "😀 <script> один два! <script>"

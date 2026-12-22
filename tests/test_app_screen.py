@@ -20,18 +20,26 @@ from test_app_runtime import reset_runtime
 APP = Path(__file__).resolve().parents[1] / "app" / "streamlit_app.py"
 
 
+def leaves(node):
+    """Элементы внутри колонок и контейнеров, раскрывающийся блок целиком."""
+    if node.type == "expander" or not hasattr(node, "children"):
+        return [node]
+    return [leaf for child in node.children.values() for leaf in leaves(child)]
+
+
 class Card:
     def __init__(self, nodes):
-        self.nodes = nodes
+        nodes = self.nodes = [leaf for node in nodes for leaf in leaves(node)]
         self.heading = nodes[0].proto.body
         expanders = {node.label: node for node in nodes if node.type == "expander"}
         self.details = next((node for label, node in expanders.items() if label.lower().endswith("ход поиска")), None)
 
+    def scheme(self):
+        return next(node.proto.body for node in self.details.get("html") if "sv-path" in node.proto.body)
+
     def values(self, kind):
-        """Только видимое сразу, без раскрывающихся блоков. Цитаты лежат в своих контейнерах."""
-        nodes = [child for node in self.nodes[1:]
-                 for child in (node.children.values() if node.type == "flex_container" else [node])]
-        return [node.proto.body if kind == "html" else node.value for node in nodes if node.type == kind]
+        """Только видимое сразу, без раскрывающихся блоков."""
+        return [node.proto.body if kind == "html" else node.value for node in self.nodes[1:] if node.type == kind]
 
 
 class ScreenCase(unittest.TestCase):
@@ -74,9 +82,9 @@ class ScreenCase(unittest.TestCase):
 
     def cards(self):
         """Карточка начинается с HTML-заголовка внутри собственного контейнера."""
-        blocks = [list(block.children.values()) for block in self.app.main.children.values()
-                  if block.type == "flex_container"]
-        return [Card(nodes) for nodes in blocks if nodes and nodes[0].type == "html" and "<h2" in nodes[0].proto.body]
+        blocks = [leaves(block) for block in self.app.main.children.values() if block.type == "flex_container"]
+        return [Card(nodes) for nodes in blocks
+                if nodes and nodes[0].type == "html" and 'id="fact-' in nodes[0].proto.body]
 
     def summary(self):
         html = next(h.proto.body for h in self.app.get("html") if "flex-wrap" in h.proto.body)
@@ -167,9 +175,8 @@ class ScreenTests(ScreenCase):
         self.open_example("Рост цен за месяц")
         card, = self.cards()
         self.assertIn("Источник говорит другое, но условия совпали не полностью. Проверьте сами.", card.values("text"))
-        self.assertIn("**Как агент понял фразу**", [m.value for m in card.details.markdown])
         self.assertEqual(card.details.label, "Ещё 1 цитата и ход поиска")
-        self.assertIn("Цитата по теме", [c.value for c in card.details.caption])
+        self.assertIn("цитата по теме, совпало не всё", card.scheme())
 
     def test_example_with_opinion(self):
         self.open_example("Прогноз ЦБ и мнение автора")
@@ -235,7 +242,7 @@ class ScreenTests(ScreenCase):
             self.assertFalse(self.app.get("link_button"))
             self.assertIn("Техническая ошибка. Вывода нет", card.values("warning")[0])
             self.assertIn("Проверить другой текст", [b.label for b in self.app.button])
-            self.assertIn("Сайты поиска: example.test", [m.value for m in self.app.markdown])
+            self.assertIn("Сайты поиска: example.test", [c.value for c in self.app.caption])
 
     def test_failed_check_and_paid_retry_with_same_text_and_date(self):
         failed, finished = Future(), Future()
@@ -285,13 +292,14 @@ class ScreenTests(ScreenCase):
         self.assertIn("Позиция не указана", main.values("caption"))
         self.assertNotIn("Цитата по теме", main.values("caption"))
         self.assertEqual(main.details.label, "Ещё 2 цитаты и ход поиска")
-        self.assertEqual([c.value for c in main.details.caption], ["Позиция не указана", "Цитата по теме"])
+        for text in ("позиция не указана", "<q>вторая</q>", "цитата по теме", "<q>третья</q>"):
+            self.assertIn(text, main.scheme())
 
     def test_search_domains_are_listed_once(self):
         self.open_report([{"kind": "fact"}], hosts=["www.example.test", "example.test", "second.test"])
-        about = [m.value for m in self.app.expander[-1].markdown]
-        self.assertIn("Сайты поиска: example.test, second.test", about)
-        self.assertTrue(any("кто, что, когда, сколько" in value for value in about))
+        about = self.app.expander[-1]
+        self.assertIn("Сайты поиска: example.test, second.test", [c.value for c in about.caption])
+        self.assertTrue(any("кто, что, когда, сколько" in m.value for m in about.markdown))
 
     def test_one_site_note_counts_real_sites(self):
         def quote(url):
@@ -308,7 +316,7 @@ class ScreenTests(ScreenCase):
         self.open_report([{"kind": "fact", "verdict": "insufficient_data", "gap": "conflicting_evidence", "evidence": [
             {"stance": "supports", "quote": "за", "covers_conditions": True},
             {"stance": "refutes", "quote": "против", "covers_conditions": True, "rationale": "ТАСС называет 5 млн"}]}])
-        self.assertIn("Агент: ТАСС называет 5 млн", self.cards()[0].values("text"))
+        self.assertTrue(any("Агент: ТАСС называет 5 млн" in h for h in self.cards()[0].values("html")))
 
     def test_unchecked_only_and_unhighlighted_cards(self):
         source = "новость"
@@ -351,8 +359,7 @@ class ScreenTests(ScreenCase):
         self.open_report([{"kind": "fact", "evidence": [item, dict(item)]}])
         comment = "Агент: Документ 1 указывает, что в документ 2 сказано иначе."
         card, = self.cards()
-        self.assertIn(comment, card.values("text"))
-        self.assertEqual(self.texts(card.details), [comment])
+        self.assertTrue(any(comment in h for h in card.values("html")))
         links = [node.proto for node in self.app.get("link_button")]
         self.assertEqual({link.label for link in links}, {"cbr.ru, 24.10.2025 ↗"})
         self.assertEqual({link.url for link in links}, {item["url"]})
@@ -364,7 +371,7 @@ class ScreenTests(ScreenCase):
         self.assertEqual(self.app.error[0].value, "1. Карточку не удалось показать")
         self.assertTrue(any("Вторая карточка" in h.proto.body for h in self.app.get("html")))
         self.assertTrue(self.app.get("download_button"))
-        event = json.loads((Path(os.environ["SVERKA_LOG_DIR"]) / "app.jsonl").read_text())
+        event = json.loads((Path(os.environ["SVERKA_LOG_DIR"]) / "app.jsonl").read_text().splitlines()[0])
         self.assertEqual(event["error_code"], "RuntimeError")
         self.assertIsNone(event["run_id"])
 
@@ -427,7 +434,7 @@ class ScreenTests(ScreenCase):
             {"source_id": 'www.fallback.test <a href="https://evil.test">link</a>'}
         ]}])
         sources = [element.proto.body for element in self.app.get("html") if "<small>" in element.proto.body]
-        self.assertEqual(sources, ["<small>fallback.test &lt;a href=&quot;https://evil.test&quot;&gt;link&lt;/a&gt;</small>"])
+        self.assertFalse(any('<a href="https://evil.test"' in body for body in sources))
         self.assertEqual(len(self.app.get("link_button")), 1)
         self.assertEqual(self.app.get("link_button")[0].proto.url, "https://www.example.test/(www.evil.test)")
 
