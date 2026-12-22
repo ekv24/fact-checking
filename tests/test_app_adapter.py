@@ -57,9 +57,10 @@ class AdapterTests(unittest.TestCase):
                 self.assertEqual(adapter.card_category(card), category)
                 self.assertEqual(adapter.card_label(card), label)
                 with_refutes = card | {"evidence": [{"stance": "context"}, {"stance": "refutes"}]}
-                suffix = ", но есть цитата против" if category in ("incomplete", "insufficient_data") else ""
-                self.assertEqual(adapter.card_label(with_refutes), label + suffix)
-                self.assertEqual(adapter.card_category(with_refutes), "counterevidence" if suffix else category)
+                against = {"incomplete": "Проверка прервалась, но есть цитата против",
+                           "insufficient_data": "Есть цитата против"}.get(category)
+                self.assertEqual(adapter.card_label(with_refutes), against or label)
+                self.assertEqual(adapter.card_category(with_refutes), "counterevidence" if against else category)
 
     def test_reasons(self):
         for gap, reason in adapter.INSUFFICIENT.items():
@@ -76,21 +77,42 @@ class AdapterTests(unittest.TestCase):
         self.assertEqual(adapter.card_reason(card), "техническая ошибка")
         self.assertEqual(adapter.card_reason(card | {"gap": "pages_unavailable"}), adapter.INCOMPLETE["pages_unavailable"])
 
-    def test_report_summary(self):
+    def test_summary_line(self):
+        def summary(cards):
+            return re.sub(r"<[^>]+>", "", adapter.summary_line(cards).replace("</span>", "|")).strip("|").replace("|", " · ")
+
         cards = ([{"kind": "opinion"}] * 11 + [{"status": "incomplete"}] * 2
                  + [{"verdict": "insufficient_data"}] + [{"verdict": "refutes"}] * 5
                  + [{"kind": "unverifiable"}] * 21 + [{"verdict": "supports"}])
         cards += [{"verdict": "insufficient_data", "evidence": [{"stance": "refutes"}]}]
-        self.assertEqual(adapter.report_summary({"cards": cards}),
+        self.assertEqual(summary(cards),
                          "Опровергается: 5 · Есть цитата против: 1 · Подтверждается: 1 · "
                          "Не хватило данных: 1 · Проверка прервалась: 2 · Не проверялось: 32")
         cards.append({"status": "incomplete", "evidence": [{"stance": "refutes"}]})
-        self.assertEqual(adapter.report_summary({"cards": cards}),
+        self.assertEqual(summary(cards),
                          "Опровергается: 5 · Есть цитата против: 2 · Подтверждается: 1 · "
                          "Не хватило данных: 1 · Проверка прервалась: 2 · Не проверялось: 32 · Всего прервано: 3")
-        for status in ("completed", "partial", "incomplete", "no_response", "invalid_input"):
-            report = {"status": status, "cards": []}
-            self.assertEqual(adapter.report_summary(report), adapter.report_label(report))
+        self.assertIn("1px dashed", adapter.summary_line([{"status": "incomplete"}]))
+
+    def test_plain_comment_keeps_meaning(self):
+        for value, expected in [
+            ("Источник пишет о ставке. Но слот даты не покрыт.", "Источник пишет о ставке. Но условие даты не покрыт."),
+            ("Азотная кислота опасна.", "Азотная кислота опасна."),
+            ("Суммы нет в D2. Поскольку сумма не названа, статус — context.", "Суммы нет в документ 2."),
+            ("Поскольку сумма другая, статус — refutes.", "Поскольку сумма другая."),
+            (None, ""),
+        ]:
+            self.assertEqual(adapter.plain_comment(value), expected)
+
+    def test_single_site_and_quote_count(self):
+        def card(*urls):
+            return {"verdict": "supports", "evidence": [{"stance": "supports", "url": url} for url in urls]}
+
+        self.assertEqual(adapter.single_site(card("https://www.rbc.ru/1", "https://rbc.ru/2")), "rbc.ru")
+        self.assertIsNone(adapter.single_site(card("https://ria.ru/1", "https://rbc.ru/2")))
+        self.assertIsNone(adapter.single_site({"verdict": "supports", "evidence": None}))
+        self.assertEqual([adapter.count_quotes(n) for n in (1, 2, 5, 11, 21)],
+                         ["1 цитата", "2 цитаты", "5 цитат", "11 цитат", "21 цитата"])
 
     def test_best_evidence(self):
         context = {"stance": "context"}
@@ -152,15 +174,17 @@ class AdapterTests(unittest.TestCase):
     def test_search_timeline_explains_steps_and_escapes_text(self):
         page = "https://rbc.ru/<b>"
         card = {"trace": [{"round": 1, "plan": {"yandex": [{"q": "<i>запрос", "intent": "найти"}]}, "steps": [
-            {"operation": "search", "query": "<i>запрос", "status": "ok", "returned": 5, "matched": [page]},
+            {"operation": "search", "query": "<i>запрос", "status": "ok", "returned": 5, "matched": [page],
+             "hits": [{"url": page, "title": "<b>Заголовок"}]},
+            {"operation": "search", "query": "site:www.tass.ru ставка", "status": "empty", "hits": None},
             {"operation": "search", "query": "второй", "status": "http_429"},
             {"operation": "read", "url": page, "status": "ok", "candidate_id": page},
             {"operation": "read", "url": "https://tass.ru/1", "status": "read_error", "reason": "access_challenge"},
         ], "critic": [{"candidate_id": page, "decision": "keep", "reason": "о том же"}]}]}
         html = adapter.search_timeline(card)
-        for text in ("Запросов: 2 · Страниц прочитано: 1 · Не открылось: 1", "Зачем: найти",
-                     "найдено страниц: 5, на разрешённых сайтах: 1", "слишком много запросов подряд",
-                     "Прочитана, взята в проверку: о том же", "Сайт просит пройти проверку посетителя"):
+        for text in ("Запросов: 3, прочитано страниц: 1, не открылось: 1", "Искал на tass.ru: ставка",
+                     "rbc.ru: &lt;b&gt;Заголовок", "найдено страниц: 5, на сайтах из списка: 1", "слишком много запросов подряд",
+                     "Прочитана, подошла: о том же", "Сайт просит пройти проверку посетителя"):
             self.assertIn(text, html)
         self.assertNotIn("<b>", html)
         self.assertNotIn("<i>", html)
@@ -177,11 +201,9 @@ class AdapterTests(unittest.TestCase):
         html = adapter.news_highlights(text, cards)[0]
         self.assertNotIn("<script>", html)
         self.assertEqual(html.count("&lt;script&gt;"), 2)
-        self.assertEqual(html.count("<mark "), 3)
-        self.assertIn("&lt;script&gt;<sup>[2]</sup></mark> ", html)
-        self.assertIn("один<sup>[1]</sup></mark><mark ", html)
-        self.assertIn(" два<sup>[4]</sup></mark>! &lt;script&gt;", html)
-        self.assertNotIn("[3]", html)
+        self.assertEqual(re.findall(r">(\d)</span></span></a>", html), ["2", "1", "4"])
+        self.assertEqual(re.sub(r"<[^>]+>", "", html),
+                         "😀 &lt;script&gt;&nbsp;2 один&nbsp;1 два&nbsp;4! &lt;script&gt;")
         for bad in ({"quote": "zzz"}, {"span": [2, 200]}, {"span": None}):
             self.assertNotIn("<mark ", adapter.news_highlights(text, [cards[1] | bad])[0])
         self.assertEqual(adapter.source_url(URL), URL)
@@ -195,9 +217,8 @@ class AdapterTests(unittest.TestCase):
         marks = []
         for card in cards:
             html = adapter.news_highlights("x", [card | {"span": [0, 1], "quote": "x"}])[0]
-            self.assertEqual("border: 1px dashed" in html, card.get("status") == "incomplete")
-            marks.append(re.search(r"background-color: (rgba\([^)]+\))", html)[1])
-            self.assertIn("[1 ⚠]" if card.get("status") == "incomplete" else "[1]", html)
+            self.assertEqual("outline: 1px dashed" in html, card.get("status") == "incomplete")
+            marks.append(re.search(r"background-color: (#\w+)", html)[1])
         self.assertEqual(len(set(marks[:6])), 6)
         self.assertEqual(marks[5], marks[6])
         self.assertEqual(marks[1], marks[7])
@@ -211,8 +232,8 @@ class AdapterTests(unittest.TestCase):
         card = example["output"]["cards"][1]
         self.assertEqual(card["span"], [53, 93])
         self.assertEqual(example["input_text"][53:93], card["quote"])
-        self.assertIn(f'{card["quote"]}<sup>[2]</sup></mark>',
-                      adapter.news_highlights(example["input_text"], example["output"]["cards"])[0])
+        html = adapter.news_highlights(example["input_text"], example["output"]["cards"])[0]
+        self.assertIn(f'{card["quote"]}&nbsp;2', re.sub(r"<[^>]+>", "", html))
         self.assertIn("9,52%", card["evidence"][0]["quote"])
         self.assertEqual(adapter.card_category(card), "counterevidence")
         card = read("H02")["output"]["cards"][0]

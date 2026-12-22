@@ -34,7 +34,7 @@ class RuntimeTests(unittest.TestCase):
 import sys
 from app import adapter, runtime
 runtime.web_hosts()
-adapter.report_summary({"cards": [{"kind": "opinion"}]})
+adapter.summary_line([{"kind": "opinion"}])
 heavy = {"fact_agent.__main__", "fact_agent.pipeline", "fact_agent.llm", "fact_agent.yandex",
          "telethon", "tokenizers", "pypdf", "huggingface_hub", "httpx"}
 print(sorted(heavy.intersection(sys.modules)))

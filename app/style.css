@@ -1,0 +1,32 @@
+[data-testid="stStatusWidget"] { display: none; }
+[data-testid="stMainBlockContainer"] { max-width: 752px; padding-top: 2.5rem; }
+[data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] * { color: #6B675E; opacity: 1; }
+
+.st-key-top { border-bottom: 1px solid #E0DCCF; padding-bottom: .75rem; }
+.st-key-news { padding: .25rem 0 1rem; }
+
+/* Белая карточка на тёплом фоне */
+[class*="st-key-fact_"], .st-key-form { background: #FFF; padding: 1.5rem; border-radius: .75rem; }
+[class*="st-key-fact_"] { gap: .75rem; }
+[id^="fact-"] { scroll-margin-top: 4rem; }
+
+/* Цитата и ссылка на источник одним блоком */
+[class*="st-key-quote_"] { background: #F6F3EB; border-radius: .5rem; padding: .875rem 1rem .4rem; }
+[class*="st-key-quote_"] a { color: #A64B2A; min-height: 2rem; }
+
+/* Раскрывающиеся блоки без рамки в рамке */
+[class*="st-key-details_"] details { border: 0; border-top: 1px solid #E8E4D9; border-radius: 0; }
+[class*="st-key-details_"] summary { padding: .75rem 0 0; background: transparent !important; border: 0 !important; color: #6B675E; }
+[class*="st-key-details_"] [data-testid="stExpanderDetails"] { padding: 1rem 0 0; }
+[class*="st-key-about_"] details { border: 0; }
+[class*="st-key-about_"] summary { padding-left: 0; background: transparent !important; border: 0 !important; color: #6B675E; }
+[class*="st-key-about_"] [data-testid="stExpanderDetails"] { padding-left: 0; }
+
+/* Поля ввода белые, чтобы не выглядели отключёнными */
+.st-key-draft [data-testid="stTextAreaRootElement"], .st-key-date [data-testid="stDateInputField"] { background: #FFF; }
+.st-key-draft textarea { background: transparent; font-size: 1rem; line-height: 1.6; }
+
+@media (max-width: 640px) {
+  [data-testid="stMainBlockContainer"] { padding-top: 1.25rem; }
+  [class*="st-key-fact_"], .st-key-form { padding: 1rem; }
+}
