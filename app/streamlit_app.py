@@ -2,7 +2,6 @@ from datetime import date
 from html import escape
 import json
 import os
-import re
 from pathlib import Path
 import time
 from urllib.parse import urlsplit
@@ -320,10 +319,6 @@ def about_check(report, checked_at):
             st.caption("Сайты поиска: " + ", ".join(hosts))
         published = adapter.format_date(state.report_date, "%d.%m.%Y", fallback="не указана")
         st.caption(f"Проверено {checked_at}. Дата публикации: {published}.")
-        trace_id = report.get("langfuse_trace_id")
-        if trace_id and re.fullmatch(r"[a-f0-9]{32}", trace_id):
-            st.link_button("Открыть трассу в локальном Langfuse",
-                           f"http://127.0.0.1:3000/project/sverka/traces/{trace_id}")
         filename = state.example or state.params.get("run_id", "report")
         st.download_button("Скачать отчёт (JSON)", json.dumps(report, ensure_ascii=False, indent=2),
                            file_name=f"{filename}.json", mime="application/json", on_click="ignore")
