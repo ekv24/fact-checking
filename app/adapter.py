@@ -3,7 +3,6 @@ from collections import Counter
 from datetime import datetime, timezone
 from html import escape
 import re
-import string
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
@@ -184,10 +183,6 @@ def best_evidence(card, stance=None):
     return None
 
 
-def expanded(card):
-    return card.get("status") == "incomplete" or card.get("verdict") in {"refutes", "insufficient_data"}
-
-
 READ_FAILURES = {
     "tls_certificate_error": "Не удалось проверить сертификат сайта",
     "connect_timeout": "Сайт не ответил при подключении",
@@ -239,13 +234,81 @@ def legend(cards):
             f'color: color-mix(in srgb, currentColor 70%, gray)">{items}</div>')
 
 
-# Заметки о работе поиска. Читателю новости они не помогают, поэтому живут в «Ходе поиска».
+# Заметки о работе поиска. Читателю новости они не помогают, поэтому показаны в блоке «Как искал агент».
 TECHNICAL_FLAGS = {"context_covers", "access_limited", "same_publisher", "read_limit", "round_limit", "quote_mismatch"}
 
 
-def escape_label(value):
-    # Заголовок expander понимает Markdown, LaTeX и директивы Streamlit, поэтому экранируем всю пунктуацию.
-    return re.sub(f"([{re.escape(string.punctuation)}])", r"\\\1", " ".join(value.splitlines()))
+def card_heading(card, number):
+    color = CATEGORIES[card_category(card)][2]
+    border = "1px dashed currentColor" if card.get("status") == "incomplete" else "1px solid transparent"
+    return (f'<div style="margin-bottom: .6rem"><span style="background: {color}; border: {border}; '
+            f'border-radius: 1rem; padding: .15rem .7rem; font-size: .85rem; font-weight: 600">'
+            f'{number}. {escape(card_label(card))}</span></div>'
+            f'<div style="font-family: &quot;Source Serif&quot;, Georgia, serif; font-variant-numeric: lining-nums; font-size: 1.15rem; line-height: 1.5; '
+            f'overflow-wrap: anywhere">{escape(card.get("quote", ""))}</div>')
+
+
+def quote_block(value):
+    return (f'<blockquote style="margin: 0; padding: .1rem 0 .1rem 1rem; border-left: 3px solid #C15F3C; '
+            f'white-space: pre-wrap; overflow-wrap: anywhere">{escape(value)}</blockquote>')
+
+
+def _found(step):
+    if step.get("status") == "http_429":
+        return "Яндекс отказал: слишком много запросов подряд"
+    if step.get("status") not in ("ok", "filtered") or "returned" not in step:
+        return step_label(step)
+    return f'найдено страниц: {step["returned"]}, на разрешённых сайтах: {len(step.get("matched", []))}'
+
+
+def search_timeline(card):
+    """Ход поиска по порядку: запросы, страницы и решения агента."""
+    good, bad, neutral = "#4A8F5D", "#C8483B", "#A8A396"
+    muted = "color: color-mix(in srgb, currentColor 65%, gray); font-size: .85rem"
+
+    def row(color, title, *notes):
+        lines = "".join(f'<div style="{muted}">{escape(note)}</div>' for note in notes if note)
+        return (f'<div style="position: relative; padding: 0 0 .8rem 1.2rem; border-left: 2px solid #E0DCCF; '
+                f'margin-left: .4rem; overflow-wrap: anywhere"><span style="position: absolute; left: -.4rem; '
+                f'top: .4rem; width: .65rem; height: .65rem; border-radius: 50%; background: {color}"></span>'
+                f'<div>{escape(title)}</div>{lines}</div>')
+
+    trace = card.get("trace", [])
+    steps = [step for record in trace for step in record.get("steps", [])]
+    reads = [step for step in steps if step.get("operation") == "read"]
+    opened = sum(step.get("status") == "ok" for step in reads)
+    parts = [f'<div style="margin-bottom: .8rem; font-weight: 600">Запросов: {len(steps) - len(reads)} · '
+             f'Страниц прочитано: {opened} · Не открылось: {len(reads) - opened}</div>']
+    decisions = {"keep": "взята в проверку", "reject": "не подошла", "uncertain": "под вопросом"}
+    for record in trace:
+        parts.append(f'<div style="margin: .4rem 0; font-weight: 600">Раунд {escape(str(record.get("round", "—")))}</div>')
+        goals = {query.get("q"): query.get("intent") for query in record.get("plan", {}).get("yandex", [])}
+        critic = {item.get("candidate_id"): item for item in record.get("critic", [])}
+        for step in record.get("steps", []):
+            ok = step.get("status") == "ok"
+            if step.get("operation") == "read":
+                choice = critic.pop(step.get("candidate_id"), None) if ok else None
+                verdict = decisions.get(choice.get("decision"), choice.get("decision")) if choice else None
+                parts.append(row(
+                    good if ok else bad, f'Страница {step.get("url", "")}',
+                    "Остальные страницы не открылись, поэтому агент взял другой сайт"
+                    if step.get("selection_reason") == "untried_host_after_read_failures" else None,
+                    f'Прочитана, {verdict}: {choice.get("reason", "")}' if choice else
+                    "Прочитана" if ok else step_label(step)))
+            else:
+                color = good if ok else neutral if step.get("status") in ("empty", "filtered") else bad
+                goal = goals.get(step.get("query"))
+                parts.append(row(color, f'Запрос: {step.get("query") or "без текста"}',
+                                 f"Зачем: {goal}" if goal else None, _found(step)))
+        for item in critic.values():
+            parts.append(row(neutral, f'Страница {item.get("candidate_id", "")}',
+                             f'{decisions.get(item.get("decision"), item.get("decision"))}: {item.get("reason", "")}'))
+        for item in record.get("discarded", []):
+            reason = item.get("reason")
+            if reason == "quote_mismatch":
+                reason = "Цитата не совпала с текстом источника"
+            parts.append(row(bad, f'Цитата отброшена: {item.get("candidate_id", "")}', reason or "Причина не указана"))
+    return "".join(parts)
 
 
 def news_highlights(text, cards):

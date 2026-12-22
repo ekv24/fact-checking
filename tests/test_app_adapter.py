@@ -40,23 +40,22 @@ class AdapterTests(unittest.TestCase):
             with self.subTest(report=report):
                 self.assertEqual(adapter.report_label(report, "x\r\ny"), label)
 
-    def test_card_states_and_expanders(self):
+    def test_card_states(self):
         cases = [
-            ({"verdict": "supports"}, "supports", "Подтверждается", False),
-            ({"verdict": "refutes"}, "refutes", "Опровергается", True),
-            ({"kind": "opinion"}, "unchecked", "Мнение автора", False),
-            ({"kind": "unverifiable"}, "unchecked", "Непроверяемая фраза", False),
-            ({"verdict": "insufficient_data"}, "insufficient_data", "Не хватило данных", True),
-            ({"status": "incomplete", "kind": "opinion"}, "incomplete", "Проверка прервалась", True),
+            ({"verdict": "supports"}, "supports", "Подтверждается"),
+            ({"verdict": "refutes"}, "refutes", "Опровергается"),
+            ({"kind": "opinion"}, "unchecked", "Мнение автора"),
+            ({"kind": "unverifiable"}, "unchecked", "Непроверяемая фраза"),
+            ({"verdict": "insufficient_data"}, "insufficient_data", "Не хватило данных"),
+            ({"status": "incomplete", "kind": "opinion"}, "incomplete", "Проверка прервалась"),
             ({"status": "incomplete", "verdict": "supports", "gap": "future_gap"},
-             "incomplete", "Проверка прервалась", True),
-            ({}, "unknown", "Неизвестный результат", False),
+             "incomplete", "Проверка прервалась"),
+            ({}, "unknown", "Неизвестный результат"),
         ]
-        for card, category, label, expanded in cases:
+        for card, category, label in cases:
             with self.subTest(card=card):
                 self.assertEqual(adapter.card_category(card), category)
                 self.assertEqual(adapter.card_label(card), label)
-                self.assertEqual(adapter.expanded(card), expanded)
                 with_refutes = card | {"evidence": [{"stance": "context"}, {"stance": "refutes"}]}
                 suffix = ", но есть цитата против" if category in ("incomplete", "insufficient_data") else ""
                 self.assertEqual(adapter.card_label(with_refutes), label + suffix)
@@ -150,6 +149,23 @@ class AdapterTests(unittest.TestCase):
         self.assertEqual(adapter.format_date("2026-12-08T18:41:15+00:00"), "08.12.2026 21:41 МСК")
         self.assertEqual(adapter.format_date("bad"), "—")
 
+    def test_search_timeline_explains_steps_and_escapes_text(self):
+        page = "https://rbc.ru/<b>"
+        card = {"trace": [{"round": 1, "plan": {"yandex": [{"q": "<i>запрос", "intent": "найти"}]}, "steps": [
+            {"operation": "search", "query": "<i>запрос", "status": "ok", "returned": 5, "matched": [page]},
+            {"operation": "search", "query": "второй", "status": "http_429"},
+            {"operation": "read", "url": page, "status": "ok", "candidate_id": page},
+            {"operation": "read", "url": "https://tass.ru/1", "status": "read_error", "reason": "access_challenge"},
+        ], "critic": [{"candidate_id": page, "decision": "keep", "reason": "о том же"}]}]}
+        html = adapter.search_timeline(card)
+        for text in ("Запросов: 2 · Страниц прочитано: 1 · Не открылось: 1", "Зачем: найти",
+                     "найдено страниц: 5, на разрешённых сайтах: 1", "слишком много запросов подряд",
+                     "Прочитана, взята в проверку: о том же", "Сайт просит пройти проверку посетителя"):
+            self.assertIn(text, html)
+        self.assertNotIn("<b>", html)
+        self.assertNotIn("<i>", html)
+        self.assertIn("Запросов: 0", adapter.search_timeline({}))
+
     def test_highlight_and_escaping(self):
         text = "😀 <script> один два! <script>"
         cards = [
@@ -168,8 +184,6 @@ class AdapterTests(unittest.TestCase):
         self.assertNotIn("[3]", html)
         for bad in ({"quote": "zzz"}, {"span": [2, 200]}, {"span": None}):
             self.assertNotIn("<mark ", adapter.news_highlights(text, [cards[1] | bad])[0])
-        label = r"\*_[]$#`!<>"
-        self.assertEqual(adapter.escape_label(label), "".join("\\" + char for char in label))
         self.assertEqual(adapter.source_url(URL), URL)
         for url in ("javascript:void(1)", "data:text/html,test", "//cbr.ru/", "https://[", "https:", None):
             self.assertIsNone(adapter.source_url(url))

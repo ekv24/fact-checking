@@ -120,7 +120,8 @@ def edit():
 def key_notice():
     keys = missing_keys()
     if keys:
-        st.text("Чтобы запускать проверки, задайте в .env: " + ", ".join(keys) + ". Примеры работают и без этого.")
+        st.info("Новые проверки выключены: владелец сервиса не настроил " + ", ".join(keys)
+                + ". Готовые отчёты и примеры открываются.")
     return bool(keys)
 
 
@@ -185,46 +186,34 @@ def reading_guide():
 
 
 def render_evidence(item, key, *, show_direct=False, warn_coverage=True):
-    st.text(item.get("quote", ""))
+    st.html(adapter.quote_block(item.get("quote", "")))
     url = adapter.source_url(item.get("url"))
     source = (item.get("source_id") or "Источник не указан").removeprefix("www.")
     if url:
-        parts = urlsplit(url)
-        source = parts.hostname.removeprefix("www.") + parts.path
-        if len(source) > 60:
-            source = source[:59] + "…"
+        source = urlsplit(url).hostname.removeprefix("www.")
     published = adapter.format_date(item.get("published_at"), "%d.%m.%Y", fallback="")
     if published:
-        source += f" · опубликовано {published}"
-    st.html(f'<small style="color: color-mix(in srgb, currentColor 45%, gray); overflow-wrap: anywhere">'
-            f'{escape(source)}</small>')
+        source += f", {published}"
     if url:
-        st.link_button("Открыть источник", url, key=key)
+        st.link_button(f"{source} ↗", url, key=key, type="tertiary")
+    else:
+        st.html(f"<small>{escape(source)}</small>")
     if warn_coverage and item.get("covers_conditions") is False:
-        st.warning("Цитата покрывает не все условия тезиса")
+        st.caption("Цитата покрывает не все условия тезиса")
     if show_direct and item.get("direct") is True:
         st.caption("Первоисточник, по оценке агента")
     rationale = item.get("rationale")
     if rationale:
-        st.caption("Комментарий агента")
         # Агент называет документы внутренними номерами D1, D2.
-        st.text(re.sub(r"\b([Дд]окумент\w*\s+)?D(\d+)\b", lambda m: (m[1] or "документ ") + m[2],
-                       adapter.comment_text(rationale)))
+        st.text("Комментарий агента: " + re.sub(
+            r"\b([Дд]окумент\w*\s+)?D(\d+)\b", lambda m: (m[1] or "документ ") + m[2], adapter.comment_text(rationale)))
 
 
 STANCES = {"supports": "Цитата за", "refutes": "Цитата против", "context": "Контекст"}
 NO_STANCE = "Позиция не указана"
 
 
-def empty_evidence(card):
-    return "Цитат нет: проверка прервалась" if card.get("status") == "incomplete" else "Агент не нашёл цитат"
-
-
-def evidence_tab(card, number):
-    evidence = card.get("evidence", [])
-    if not evidence:
-        st.text(empty_evidence(card))
-        return
+def all_quotes(evidence, number):
     groups = {heading: [] for heading in (*STANCES.values(), NO_STANCE)}
     for i, item in enumerate(evidence):
         groups[STANCES.get(item.get("stance"), NO_STANCE)].append((i, item))
@@ -235,120 +224,82 @@ def evidence_tab(card, number):
                 render_evidence(item, f"source_{number}_{i}", show_direct=True)
 
 
-def trace_tab(card):
-    review = card.get("diagnostics") or diagnose(card)
-    if review["sources"]:
-        st.caption("Упомянутые источники")
-        for item in review["sources"]:
-            if item["status"] == "read":
-                st.text(f'{item["source"]} · материал прочитан')
-            else:
-                for flag in review["flags"]:
-                    if flag["source"] == item["source"] and flag["code"].startswith("source_"):
-                        st.text(flag["message"])
-    notes = [f["message"] for f in review["flags"] if f["code"] in adapter.TECHNICAL_FLAGS]
+def search_details(card, review):
+    text = card.get("text", "")
+    if text.strip() and text.split() != card.get("quote", "").split():
+        st.text(f"Агент понял так: {text}")
+    slots = card.get("slots")
+    if isinstance(slots, list):
+        conditions = " · ".join(slot for slot in slots if isinstance(slot, str) and slot.strip())
+        if conditions:
+            st.text(f"Что проверял агент: {conditions}")
+    confidence = card.get("confidence")
+    if confidence:
+        level = {"high": "высокая", "medium": "средняя", "low": "низкая"}.get(confidence, confidence)
+        message = f"Уверенность агента: {level}"
+        if confidence == "medium" and card.get("confidence_reason") == "direct_quote_covers_conditions":
+            message += " (ставится всегда, когда найдена прямая цитата)"
+        st.text(message)
+    st.html(adapter.search_timeline(card))
+    gap = card.get("gap")
+    if gap:
+        st.text(f"Причина остановки: {adapter.INSUFFICIENT.get(gap) or adapter.INCOMPLETE.get(gap) or gap}")
+    notes = [f"{item['source']}: материал прочитан" for item in review["sources"] if item["status"] == "read"]
+    notes += [f["message"] for f in review["flags"]
+              if f["code"] in adapter.TECHNICAL_FLAGS or f["code"].startswith("source_")]
     if notes:
         st.caption("Заметки о поиске")
         for note in notes:
             st.text(note)
-    gap = card.get("gap")
-    if gap:
-        st.text(f"Причина остановки: {adapter.INSUFFICIENT.get(gap) or adapter.INCOMPLETE.get(gap) or gap}")
-    decisions = {"keep": "оставлена", "reject": "отклонена", "uncertain": "под вопросом"}
-    for record in card.get("trace", []):
-        st.text(f"Раунд {record.get('round', '—')}")
-        for query in record.get("plan", {}).get("yandex", []):
-            st.text(f"Запрос: {query.get('q', '')}\nЦель: {query.get('intent', '')}")
-        for step in record.get("steps", []):
-            if step.get("selection_reason") == "untried_host_after_read_failures":
-                st.caption("Страницы не открылись. Последняя попытка в раунде отдана другому сайту.")
-            subject = step.get("query") or step.get("url") or "Поиск"
-            st.text(f"{subject} · {adapter.step_label(step)}")
-        for decision in record.get("critic", []):
-            code = decision.get("decision")
-            st.text(f"Отбор цитат: {decisions.get(code, code or '—')}\n"
-                    f"{decision.get('candidate_id', '')}\n{decision.get('reason', '')}")
-        for item in record.get("discarded", []):
-            reason = item.get("reason")
-            if reason == "quote_mismatch":
-                reason = "Цитата не совпала с текстом источника"
-            st.text(f"Отброшено: {item.get('candidate_id', '')}\n{reason or 'Причина не указана'}")
-
-
-def card_intro(card, span_note):
-    if span_note:
-        st.caption(span_note)
-    text = card.get("text", "")
-    if text.strip() and text.split() != card.get("quote", "").split():
-        st.text(f"Агент понял так: {text}")
 
 
 def render_card(card, number, span_note):
-    label = adapter.card_label(card)
-    quote = adapter.escape_label(card.get("quote", ""))
-    if span_note == "Фраза не найдена в тексте новости":
-        quote += " (не найдена в тексте)"
-    with st.expander(f"{number}. {label} · {quote}", expanded=adapter.expanded(card)):
-        category = adapter.card_category(card)
-        if category == "unchecked":
-            card_intro(card, span_note)
-            if card["kind"] == "opinion":
-                st.text("Агент отнёс фразу к мнениям и не проверял её")
-            else:
-                st.text("Агент счёл фразу непроверяемой и не проверял её")
-            return
-        evidence = card.get("evidence", [])
-        main, quotes, trace = st.tabs(["Главное", f"Все цитаты ({len(evidence)})", "Ход поиска"])
-        with main:
-            card_intro(card, span_note)
-            slots = card.get("slots")
-            if isinstance(slots, list):
-                conditions = " · ".join(slot for slot in slots if isinstance(slot, str) and slot.strip())
-                if conditions:
-                    st.text(f"Что проверял агент: {conditions}")
-            reason = adapter.card_reason(card)
-            if reason:
-                st.text(f"Почему: {reason}")
-            review = card.get("diagnostics") or diagnose(card)
-            already_shown = {"incomplete", "conflicting_evidence"} | adapter.TECHNICAL_FLAGS
-            if category == "counterevidence" and card.get("status") != "incomplete":
-                already_shown.add("partial_refutation")
-            hints = [f for f in review["flags"] if f["code"] not in already_shown]
-            if hints:
-                st.caption("На что обратить внимание")
-                for flag in hints:
-                    st.text(flag["message"])
-            if card.get("status") == "incomplete":
-                st.warning("Проверка прервалась, вывода нет."
-                           + (" Цитаты ниже найдены до сбоя." if evidence else ""))
-            elif category == "counterevidence":
-                against = [e for e in evidence if e.get("stance") == "refutes"]
-                detail = ("они покрывают не все его условия" if all(e.get("covers_conditions") is False for e in against)
-                          else "агент не счёл их достаточными для вердикта")
-                st.warning(f"Есть цитаты против тезиса, но {detail}. Проверьте вручную.")
-            best = []
-            if card.get("gap") == "conflicting_evidence":
-                best = [item for side in ("supports", "refutes")
-                        if (item := adapter.best_evidence(card, side)) is not None]
-            if not best and evidence:
-                best = [adapter.best_evidence(card)]
-            if not best:
-                st.text(empty_evidence(card))
-            for index, item in enumerate(best):
-                st.caption(STANCES.get(item.get("stance"), NO_STANCE))
-                render_evidence(item, f"best_{number}_{index}",
-                                warn_coverage=not (category == "counterevidence" and item.get("stance") == "refutes"))
-            confidence = card.get("confidence")
-            if confidence:
-                level = {"high": "высокая", "medium": "средняя", "low": "низкая"}.get(confidence, confidence)
-                message = f"Уверенность агента: {level}"
-                if confidence == "medium" and card.get("confidence_reason") == "direct_quote_covers_conditions":
-                    message += " (ставится всегда, когда найдена прямая цитата)"
-                st.caption(message)
-        with quotes:
-            evidence_tab(card, number)
-        with trace:
-            trace_tab(card)
+    st.html(adapter.card_heading(card, number))
+    if span_note:
+        st.caption(span_note)
+    category = adapter.card_category(card)
+    if category == "unchecked":
+        if card["kind"] == "opinion":
+            st.text("Агент отнёс фразу к мнениям и не проверял её")
+        else:
+            st.text("Агент счёл фразу непроверяемой и не проверял её")
+        return
+    evidence = card.get("evidence", [])
+    reason = adapter.card_reason(card)
+    if reason:
+        st.text(f"Почему: {reason}")
+    if card.get("status") == "incomplete":
+        if evidence:
+            st.warning("Проверка прервалась, вывода нет. Цитаты ниже найдены до сбоя.")
+    elif category == "counterevidence":
+        against = [e for e in evidence if e.get("stance") == "refutes"]
+        detail = ("они покрывают не все его условия" if all(e.get("covers_conditions") is False for e in against)
+                  else "агент не счёл их достаточными для вердикта")
+        st.warning(f"Есть цитаты против тезиса, но {detail}. Проверьте вручную.")
+    review = card.get("diagnostics") or diagnose(card)
+    already_shown = {"incomplete", "conflicting_evidence"} | adapter.TECHNICAL_FLAGS
+    if category == "counterevidence" and card.get("status") != "incomplete":
+        already_shown.add("partial_refutation")
+    for flag in review["flags"]:
+        if flag["code"] not in already_shown:
+            st.caption(flag["message"])
+    best = []
+    if card.get("gap") == "conflicting_evidence":
+        best = [item for side in ("supports", "refutes")
+                if (item := adapter.best_evidence(card, side)) is not None]
+    if not best and evidence:
+        best = [adapter.best_evidence(card)]
+    if not best and card.get("status") != "incomplete":
+        st.text("Агент не нашёл цитат")
+    for index, item in enumerate(best):
+        st.caption(STANCES.get(item.get("stance"), NO_STANCE))
+        render_evidence(item, f"best_{number}_{index}",
+                        warn_coverage=not (category == "counterevidence" and item.get("stance") == "refutes"))
+    if len(evidence) > len(best):
+        with st.expander(f"Все цитаты ({len(evidence)})", key=f"quotes_{state.report_number}_{number}"):
+            all_quotes(evidence, number)
+    with st.expander("Как искал агент", key=f"search_{state.report_number}_{number}"):
+        search_details(card, review)
 
 
 def report_screen():
@@ -393,7 +344,8 @@ def report_screen():
     filename = state.example or state.params.get("run_id", "report")
     for number, card in enumerate(cards, 1):
         try:
-            render_card(card, number, omitted.get(number))
+            with st.container(border=True):
+                render_card(card, number, omitted.get(number))
         except Exception as exc:
             runtime.log_event(runtime.log_directory(), state.params.get("run_id"), card_index=number - 1,
                               error_code=type(exc).__name__)
