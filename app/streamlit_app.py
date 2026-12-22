@@ -139,13 +139,11 @@ def input_screen():
         if length > 3000 and not state.error:
             st.warning("Проверка может занять больше 10 минут")
         day, action = st.columns([3, 2], vertical_alignment="bottom")
-        day.date_input("Дата публикации (необязательно)", value=None, format="DD.MM.YYYY", key="date",
-                       help="Помогает агенту понять «вчера», «в прошлом месяце» и т. п.")
+        day.date_input("Дата публикации (необязательно)", value=None, format="DD.MM.YYYY", key="date")
         disabled = key_notice()
         current, last = runtime.checks()
         action.button("Проверить", type="primary", on_click=start, disabled=disabled or current is not None,
                       width="stretch")
-        st.caption("Около 30 секунд и 3 ₽ на факт.")
     shared_checks(current, last)
     st.caption("Или откройте готовый пример")
     for column, name in zip(st.columns(3), ("H09", "H02", "D09")):
