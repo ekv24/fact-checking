@@ -308,7 +308,7 @@ def render_card(card, number, span_note):
 def about_check(report, checked_at):
     if picture := drawing(scheme.run_scheme, report):
         with st.container(border=True, key="run"):
-            st.html(f'<h2 class="sv-title">Как агент проверял</h2>{picture}')
+            st.html(f'<h2 class="sv-title">На чём держатся выводы</h2><div class="sv-sub">Каждый квадратик это страница, на неё можно перейти</div>{picture}')
     with st.expander("Об этой проверке", key=f"about_{state.report_number}"):
         st.write("Вывод появляется, только если цитата совпала с фразой целиком: кто, что, когда, сколько. "
                  "Надёжность сайтов агент не оценивает, откройте ссылку сами.")
@@ -358,7 +358,8 @@ def report_screen():
         if line := drawing(scheme.run_line, report):
             st.caption(line)
     with st.container(key="news"):
-        st.html(html)
+        label = "Текст примера" if state.example else "Текст, который прислали на проверку"
+        st.html(f'<div class="sv-label">{label}</div>{html}')
     for number, card in enumerate(cards, 1):
         try:
             with st.container(border=True, key=f"fact_{number}"):

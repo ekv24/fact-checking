@@ -199,28 +199,54 @@ class AdapterTests(unittest.TestCase):
         unsafe = scheme.claim_scheme({"evidence": [{"url": "javascript:alert(1)", "quote": "ц"}]}, [])
         self.assertNotIn("href", unsafe)
 
-    def test_run_scheme_shows_basis_time_and_cost(self):
-        step = {"operation": "search", "status": "ok", "matched": ["https://ria.ru/1"], "returned": 1}
-        quote = {"stance": "supports", "direct": True, "covers_conditions": True, "url": "https://ria.ru/1"}
-        retold = quote | {"direct": False, "url": "https://rbc.ru/1"}
-        report = {"cards": [
-            {"claim_id": "claim_1", "quote": "<b>", "verdict": "supports", "evidence": [quote, retold], "trace": [{"steps": [step]}]},
-            {"claim_id": "claim_2", "verdict": "insufficient_data", "trace": [{"steps": [step]}]},
+    def test_run_scheme_shows_basis_and_pages(self):
+        def read(url, status="ok"):
+            return {"operation": "read", "url": url, "candidate_id": url, "status": status}
+
+        ria, rbc, tass = "https://ria.ru/1", "https://www.rbc.ru/1", "https://tass.ru/1"
+        quote = {"stance": "supports", "direct": True, "covers_conditions": True, "url": ria, "candidate_id": ria}
+        report = {"max_rounds": 3, "cards": [
+            {"claim_id": "claim_1", "quote": "<b>", "verdict": "supports", "evidence": [quote],
+             "trace": [{"steps": [{"operation": "search"}, read(ria), read(rbc), read(tass, "read_error")]}]},
+            {"claim_id": "claim_2", "verdict": "insufficient_data",
+             "evidence": [{"stance": "context", "covers_conditions": False, "url": rbc, "candidate_id": rbc}],
+             "trace": [{"steps": [{"operation": "search"}, read(rbc)]}, {"steps": []}, {"steps": []}]},
+            {"claim_id": "claim_3", "status": "incomplete", "trace": []},
             {"kind": "opinion", "trace": []}]}
         html = scheme.run_scheme(report)
-        self.assertEqual(html.count('class="sv-row"'), 2)
-        self.assertIn("по ria.ru</span>", html)
-        self.assertIn("точной цитаты не нашлось", html)
-        self.assertNotIn("sv-bar", html)
+        self.assertEqual(html.count('class="sv-row"'), 3)
+        self.assertEqual([html.count(f'sv-page sv-p-{state}" title') for state in scheme.STATES], [1, 0, 1, 1, 1])
+        self.assertNotIn("цитата опровергает", html)
+        for text in ("1 сайт</b><span>на нём держится вывод", "&lt;b&gt;", "Искал 3 раза, каждый раз с новыми запросами, остановился по лимиту",
+                     "Точной цитаты нет</b><span>1 страница по теме", "Проверка прервалась</b><span>вывода нет",
+                     "Ни одной страницы не прочитано"):
+            self.assertIn(text, html)
         self.assertNotIn("₽", html)
-        self.assertEqual(scheme.run_line(report), "Агент сделал 2 запроса, прочитал 0 страниц и нашёл 2 цитаты")
-        report["usage"] = {"seconds": 99.3, "rub": 8.02, "claims": {
-            "claim_1": {"model": 28, "search": 4, "read": 2, "rub": 1.77}, "claim_2": {"model": 1, "search": 0, "read": 0, "rub": None}}}
-        html = scheme.run_scheme(report)
-        self.assertIn("<b>34 с</b><span>1,8 ₽</span>", html)
-        self.assertIn("&lt;b&gt;", html)
+        self.assertEqual(scheme.run_line(report), "Агент сделал 2 запроса, прочитал 2 страницы и нашёл 2 цитаты")
+        report["usage"] = {"seconds": 99.3, "rub": 8.02, "claims": {"claim_1": {"model": 28, "search": 4, "read": 2, "rub": 1.77}}}
+        self.assertIn("34 с · 1,8 ₽", scheme.run_scheme(report))
         self.assertTrue(scheme.run_line(report).endswith("(1 мин 39 с, около 8 ₽)"))
         self.assertEqual(scheme.run_scheme({"cards": []}) + scheme.run_line({}), "")
+
+    def test_unopened_links_are_ranked_and_marked_as_unread(self):
+        def hit(url, text):
+            return {"url": url, "title": "", "passages": [text]}
+
+        listed = "https://rbc.ru/1"
+        close = "Общая фраза. Сотрудники, проработавшие полгода не менее трех дней в неделю, получат выплату <i>."
+        card = {"verdict": "insufficient_data", "quote": "Сотрудники получат выплату за полгода, если выходили три дня в неделю",
+                "trace": [{"steps": [{"operation": "search", "query": "site:rbc.ru выплата", "status": "ok", "matched": [listed], "hits": [
+                    hit(listed, close), hit("https://cook.example/1", "Рецепт пирога на неделю"), hit("https://ngs.ru/1", close),
+                    hit("javascript:alert(1)", close)]}]}]}
+        links = scheme.unopened(card)
+        self.assertEqual([url for _, url, _ in links], ["https://ngs.ru/1", "https://cook.example/1"])
+        self.assertEqual(links[1][0], 0)
+        self.assertTrue(links[0][2].startswith("Сотрудники, проработавшие"))
+        html = scheme.run_scheme({"cards": [card]})
+        self.assertIn("Ещё 2 ссылки агент видел в поиске, но не открывал", html)
+        self.assertIn("&lt;i&gt;", html)
+        self.assertNotIn("cook.example", html)
+        self.assertNotIn("не открывал", scheme.run_scheme({"cards": [card | {"verdict": "supports"}]}))
 
     def test_reworded_claim_is_shown_only_when_it_differs(self):
         same = {"quote": "Ставку снизили до 14% в мае", "text": "Ставку снизили до 14% в мае 2026 года"}
