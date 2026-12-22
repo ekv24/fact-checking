@@ -6,7 +6,7 @@ from pathlib import Path
 import unittest
 from unittest.mock import AsyncMock, patch
 
-from app import adapter
+from app import adapter, scheme
 from fact_agent.contracts import Candidate
 from fact_agent.llm import StageError
 from test_agent import Model, NEWS, URL, branch
@@ -40,27 +40,27 @@ class AdapterTests(unittest.TestCase):
             with self.subTest(report=report):
                 self.assertEqual(adapter.report_label(report, "x\r\ny"), label)
 
-    def test_card_states_and_expanders(self):
+    def test_card_states(self):
         cases = [
-            ({"verdict": "supports"}, "supports", "Подтверждается", False),
-            ({"verdict": "refutes"}, "refutes", "Опровергается", True),
-            ({"kind": "opinion"}, "unchecked", "Мнение автора", False),
-            ({"kind": "unverifiable"}, "unchecked", "Непроверяемая фраза", False),
-            ({"verdict": "insufficient_data"}, "insufficient_data", "Не хватило данных", True),
-            ({"status": "incomplete", "kind": "opinion"}, "incomplete", "Проверка прервалась", True),
+            ({"verdict": "supports"}, "supports", "Подтверждается"),
+            ({"verdict": "refutes"}, "refutes", "Опровергается"),
+            ({"kind": "opinion"}, "unchecked", "Мнение автора"),
+            ({"kind": "unverifiable"}, "unchecked", "Непроверяемая фраза"),
+            ({"verdict": "insufficient_data"}, "insufficient_data", "Не хватило данных"),
+            ({"status": "incomplete", "kind": "opinion"}, "incomplete", "Проверка прервалась"),
             ({"status": "incomplete", "verdict": "supports", "gap": "future_gap"},
-             "incomplete", "Проверка прервалась", True),
-            ({}, "unknown", "Неизвестный результат", False),
+             "incomplete", "Проверка прервалась"),
+            ({}, "unknown", "Неизвестный результат"),
         ]
-        for card, category, label, expanded in cases:
+        for card, category, label in cases:
             with self.subTest(card=card):
                 self.assertEqual(adapter.card_category(card), category)
                 self.assertEqual(adapter.card_label(card), label)
-                self.assertEqual(adapter.expanded(card), expanded)
                 with_refutes = card | {"evidence": [{"stance": "context"}, {"stance": "refutes"}]}
-                suffix = ", но есть цитата против" if category in ("incomplete", "insufficient_data") else ""
-                self.assertEqual(adapter.card_label(with_refutes), label + suffix)
-                self.assertEqual(adapter.card_category(with_refutes), "counterevidence" if suffix else category)
+                against = {"incomplete": "Проверка прервалась, но есть цитата против",
+                           "insufficient_data": "Есть цитата против"}.get(category)
+                self.assertEqual(adapter.card_label(with_refutes), against or label)
+                self.assertEqual(adapter.card_category(with_refutes), "counterevidence" if against else category)
 
     def test_reasons(self):
         for gap, reason in adapter.INSUFFICIENT.items():
@@ -77,21 +77,46 @@ class AdapterTests(unittest.TestCase):
         self.assertEqual(adapter.card_reason(card), "техническая ошибка")
         self.assertEqual(adapter.card_reason(card | {"gap": "pages_unavailable"}), adapter.INCOMPLETE["pages_unavailable"])
 
-    def test_report_summary(self):
+    def test_summary_line(self):
+        def summary(cards):
+            return re.sub(r"<[^>]+>", "", adapter.summary_line(cards).replace("</span>", "|")).strip("|").replace("|", " · ")
+
         cards = ([{"kind": "opinion"}] * 11 + [{"status": "incomplete"}] * 2
                  + [{"verdict": "insufficient_data"}] + [{"verdict": "refutes"}] * 5
                  + [{"kind": "unverifiable"}] * 21 + [{"verdict": "supports"}])
         cards += [{"verdict": "insufficient_data", "evidence": [{"stance": "refutes"}]}]
-        self.assertEqual(adapter.report_summary({"cards": cards}),
+        self.assertEqual(summary(cards),
                          "Опровергается: 5 · Есть цитата против: 1 · Подтверждается: 1 · "
                          "Не хватило данных: 1 · Проверка прервалась: 2 · Не проверялось: 32")
         cards.append({"status": "incomplete", "evidence": [{"stance": "refutes"}]})
-        self.assertEqual(adapter.report_summary({"cards": cards}),
+        self.assertEqual(summary(cards),
                          "Опровергается: 5 · Есть цитата против: 2 · Подтверждается: 1 · "
                          "Не хватило данных: 1 · Проверка прервалась: 2 · Не проверялось: 32 · Всего прервано: 3")
-        for status in ("completed", "partial", "incomplete", "no_response", "invalid_input"):
-            report = {"status": status, "cards": []}
-            self.assertEqual(adapter.report_summary(report), adapter.report_label(report))
+        self.assertIn("1px dashed", adapter.summary_line([{"status": "incomplete"}]))
+
+    def test_plain_comment_keeps_meaning(self):
+        for value, expected in [
+            ("Источник пишет о ставке. Но слот даты не покрыт.", "Источник пишет о ставке. Но условие даты не покрыт."),
+            ("Азотная кислота опасна.", "Азотная кислота опасна."),
+            ("В документе D2 суммы нет. Витамин D3 ни при чём.", "В документе 2 суммы нет. Витамин D3 ни при чём."),
+            ("Суммы нет. Поскольку сумма не названа, статус — context.", "Суммы нет."),
+            ("Сумма совпала. " + "а" * 270 + " либо тезис неточен (им", "Сумма совпала. " + "а" * 270 + " либо тезис неточен…"),
+            (None, ""),
+        ]:
+            self.assertEqual(adapter.plain_comment(value), expected)
+
+    def test_deciding_sites_and_quote_count(self):
+        def card(*urls):
+            return {"verdict": "supports", "evidence": [{"stance": "supports", "url": url} for url in urls]}
+
+        self.assertEqual(scheme.deciding_sites(card("https://www.rbc.ru/1", "https://rbc.ru/2")), ["rbc.ru"])
+        two = card("https://ria.ru/1", "https://rbc.ru/2")
+        self.assertEqual(scheme.deciding_sites(two), ["ria.ru", "rbc.ru"])
+        two["evidence"][1]["covers_conditions"] = False
+        self.assertEqual(scheme.deciding_sites(two), ["ria.ru"])
+        self.assertEqual(scheme.deciding_sites({"verdict": "supports", "evidence": None}), [])
+        self.assertEqual([scheme.counted(n, "цитата", "цитаты", "цитат") for n in (1, 2, 5, 11, 21)],
+                         ["1 цитата", "2 цитаты", "5 цитат", "11 цитат", "21 цитата"])
 
     def test_best_evidence(self):
         context = {"stance": "context"}
@@ -150,6 +175,103 @@ class AdapterTests(unittest.TestCase):
         self.assertEqual(adapter.format_date("2026-12-08T18:41:15+00:00"), "08.12.2026 21:41 МСК")
         self.assertEqual(adapter.format_date("bad"), "—")
 
+    def test_claim_scheme_explains_steps_and_escapes_text(self):
+        page = "https://rbc.ru/<b>"
+        shown = {"candidate_id": page, "url": page, "stance": "supports", "quote": "видна", "direct": True,
+                 "covers_conditions": True}
+        other = {"candidate_id": "https://ria.ru/2", "url": "https://ria.ru/2", "stance": "refutes",
+                 "quote": "<script>", "covers_conditions": False}
+        card = {"verdict": "supports", "evidence": [shown, other], "trace": [{"round": 1, "steps": [
+            {"operation": "search", "query": "<i>запрос", "status": "ok", "returned": 5, "matched": [page],
+             "hits": [{"url": page, "title": "<b>Заголовок"}]},
+            {"operation": "search", "query": "site:www.tass.ru ставка", "status": "empty", "hits": None},
+            {"operation": "search", "query": "второй", "status": "http_429"},
+            {"operation": "read", "url": page, "status": "ok", "candidate_id": page},
+            {"operation": "read", "url": "https://rbc.ru/no", "status": "ok", "candidate_id": "no"},
+            {"operation": "read", "url": "https://tass.ru/1", "status": "read_error", "reason": "access_challenge"},
+        ], "critic": [{"candidate_id": page, "decision": "keep"}, {"candidate_id": "no", "decision": "reject"}]}]}
+        html = scheme.claim_scheme(card, [shown])
+        for text in ("3 запроса → 1 ссылка с разрешённых сайтов → 2 страницы прочитаны → 1 по теме",
+                     "ставка <em>на tass.ru</em>", "1 из 5",
+                     "отказ, слишком часто", "&lt;b&gt;Заголовок", "цитата в карточке", "не подошла",
+                     "цитата против, совпало не всё", "<q>&lt;script&gt;</q>", "сайт просит пройти проверку посетителя"):
+            self.assertIn(text, html)
+        self.assertNotIn("видна", html)
+        for raw in ("<i>запрос", "<b>Заголовок", "<script>"):
+            self.assertNotIn(raw, html)
+        self.assertIn("0 запросов", scheme.claim_scheme({}, []))
+        unsafe = scheme.claim_scheme({"evidence": [{"url": "javascript:alert(1)", "quote": "ц"}]}, [])
+        self.assertNotIn("href", unsafe)
+
+    def test_run_scheme_shows_basis_and_pages(self):
+        def read(url, status="ok"):
+            return {"operation": "read", "url": url, "candidate_id": url, "status": status}
+
+        ria, rbc, tass = "https://ria.ru/1", "https://www.rbc.ru/1", "https://tass.ru/1"
+        quote = {"stance": "supports", "direct": True, "covers_conditions": True, "url": ria, "candidate_id": ria}
+        report = {"max_rounds": 3, "cards": [
+            {"claim_id": "claim_1", "quote": "<b>", "verdict": "supports", "evidence": [quote],
+             "trace": [{"steps": [{"operation": "search"}, read(ria), read(rbc), read(tass, "read_error")]}]},
+            {"claim_id": "claim_2", "verdict": "insufficient_data",
+             "evidence": [{"stance": "context", "covers_conditions": False, "url": rbc, "candidate_id": rbc}],
+             "trace": [{"steps": [{"operation": "search"}, read(rbc)]}, {"steps": []}, {"steps": []}]},
+            {"claim_id": "claim_3", "status": "incomplete", "trace": []},
+            {"kind": "opinion", "trace": []}]}
+        html = scheme.run_scheme(report)
+        self.assertEqual(html.count('class="sv-row"'), 3)
+        self.assertEqual([html.count(f'sv-page sv-p-{state}" title') for state in scheme.STATES], [1, 0, 0, 1, 1, 1])
+        self.assertNotIn("цитата опровергает", html)
+        for text in ("1 сайт</b><span>подтверждает", 'href="#fact-1"',
+                     "Точной цитаты нет</b><span>1 страница по теме", "Проверка прервалась</b><span>вывода нет",
+                     "Ни одной страницы не прочитано"):
+            self.assertIn(text, html)
+        self.assertNotIn("Искал", html)
+        self.assertNotIn("₽", html)
+        self.assertEqual(scheme.run_line(report), "Агент сделал 2 запроса, прочитал 2 страницы и нашёл 2 цитаты")
+        report["usage"] = {"seconds": 99.3, "rub": 8.02, "claims": {"claim_1": {"model": 28, "search": 4, "read": 2, "rub": 1.77}}}
+        self.assertIn("34 с · 1,8 ₽", scheme.run_scheme(report))
+        self.assertTrue(scheme.run_line(report).endswith("(1 мин 39 с, около 8 ₽)"))
+        self.assertEqual(scheme.run_scheme({"cards": []}) + scheme.run_line({}), "")
+
+    def test_attempts_count_only_real_searches(self):
+        search, empty = {"steps": [{"operation": "search"}]}, {"steps": []}
+        for verdict, trace, expected in [
+            ("insufficient_data", [search] * 3, "Искал 3 раза, больше попыток не положено</div>"),
+            ("insufficient_data", [search, search, empty], "Искал 2 раза, новых запросов не придумал</div>"),
+            ("supports", [search] * 3, "Искал 3 раза</div>"),
+        ]:
+            html = scheme.run_scheme({"max_rounds": 3, "cards": [{"verdict": verdict, "trace": trace}]})
+            self.assertIn(expected, html)
+
+    def test_quote_against_is_not_lost_in_the_scheme(self):
+        url = "https://ria.ru/1"
+        quote = {"url": url, "stance": "refutes", "covers_conditions": False}
+        card = {"verdict": "insufficient_data", "gap": "missing_direct_evidence", "trace": [{"steps": [
+            {"operation": "read", "url": url, "candidate_id": url, "status": "ok"}]}]}
+        html = scheme.run_scheme({"cards": [card | {"evidence": [{"url": url, "stance": "context"}, quote]}]})
+        self.assertIn("Есть цитата против</b><span>для вывода её не хватило", html)
+        self.assertIn("sv-p-against", html)
+        full = quote | {"stance": "supports", "covers_conditions": True, "direct": False}
+        self.assertIn("Есть только пересказ", scheme.run_scheme({"cards": [card | {"evidence": [full]}]}))
+
+    def test_unopened_links_are_listed_without_guessing(self):
+        listed = "https://rbc.ru/1"
+        hits = [{"url": url, "title": "<i>"} for url in (listed + "#top", "https://ngs.ru/1", "javascript:alert(1)")]
+        card = {"verdict": "insufficient_data", "trace": [{"steps": [
+            {"operation": "search", "status": "ok", "matched": [listed], "hits": hits}]}]}
+        self.assertEqual(scheme.unopened(card), [("https://ngs.ru/1", "<i>")])
+        self.assertIn("Ещё 1 ссылку не открывал", scheme.run_scheme({"cards": [card]}))
+        html = scheme.claim_scheme(card, [])
+        self.assertIn(">ngs.ru</a>", html)
+        self.assertNotIn("<i>", html)
+        self.assertNotIn("не открывал", scheme.run_scheme({"cards": [card | {"verdict": "supports"}]}))
+
+    def test_reworded_claim_is_shown_only_when_it_differs(self):
+        same = {"quote": "Ставку снизили до 14% в мае", "text": "Ставку снизили до 14% в мае 2026 года"}
+        self.assertEqual(scheme.reworded(same), "")
+        changed = {"quote": "Годом ранее этот показатель был ниже 6%.", "text": "В декабре 2024 года рост цен составил менее 6%."}
+        self.assertEqual(scheme.reworded(changed), changed["text"])
+
     def test_highlight_and_escaping(self):
         text = "😀 <script> один два! <script>"
         cards = [
@@ -161,15 +283,11 @@ class AdapterTests(unittest.TestCase):
         html = adapter.news_highlights(text, cards)[0]
         self.assertNotIn("<script>", html)
         self.assertEqual(html.count("&lt;script&gt;"), 2)
-        self.assertEqual(html.count("<mark "), 3)
-        self.assertIn("&lt;script&gt;<sup>[2]</sup></mark> ", html)
-        self.assertIn("один<sup>[1]</sup></mark><mark ", html)
-        self.assertIn(" два<sup>[4]</sup></mark>! &lt;script&gt;", html)
-        self.assertNotIn("[3]", html)
+        self.assertEqual(re.findall(r">(\d)</span></span></a>", html), ["2", "1", "4"])
+        self.assertEqual(re.sub(r"<[^>]+>", "", html),
+                         "😀 &lt;script&gt;&nbsp;2 один&nbsp;1 два&nbsp;4! &lt;script&gt;")
         for bad in ({"quote": "zzz"}, {"span": [2, 200]}, {"span": None}):
             self.assertNotIn("<mark ", adapter.news_highlights(text, [cards[1] | bad])[0])
-        label = r"\*_[]$#`!<>"
-        self.assertEqual(adapter.escape_label(label), "".join("\\" + char for char in label))
         self.assertEqual(adapter.source_url(URL), URL)
         for url in ("javascript:void(1)", "data:text/html,test", "//cbr.ru/", "https://[", "https:", None):
             self.assertIsNone(adapter.source_url(url))
@@ -181,9 +299,8 @@ class AdapterTests(unittest.TestCase):
         marks = []
         for card in cards:
             html = adapter.news_highlights("x", [card | {"span": [0, 1], "quote": "x"}])[0]
-            self.assertEqual("border: 1px dashed" in html, card.get("status") == "incomplete")
-            marks.append(re.search(r"background-color: (rgba\([^)]+\))", html)[1])
-            self.assertIn("[1 ⚠]" if card.get("status") == "incomplete" else "[1]", html)
+            self.assertEqual("outline: 1px dashed" in html, card.get("status") == "incomplete")
+            marks.append(re.search(r"background-color: (#\w+)", html)[1])
         self.assertEqual(len(set(marks[:6])), 6)
         self.assertEqual(marks[5], marks[6])
         self.assertEqual(marks[1], marks[7])
@@ -197,8 +314,8 @@ class AdapterTests(unittest.TestCase):
         card = example["output"]["cards"][1]
         self.assertEqual(card["span"], [53, 93])
         self.assertEqual(example["input_text"][53:93], card["quote"])
-        self.assertIn(f'{card["quote"]}<sup>[2]</sup></mark>',
-                      adapter.news_highlights(example["input_text"], example["output"]["cards"])[0])
+        html = adapter.news_highlights(example["input_text"], example["output"]["cards"])[0]
+        self.assertIn(f'{card["quote"]}&nbsp;2', re.sub(r"<[^>]+>", "", html))
         self.assertIn("9,52%", card["evidence"][0]["quote"])
         self.assertEqual(adapter.card_category(card), "counterevidence")
         card = read("H02")["output"]["cards"][0]

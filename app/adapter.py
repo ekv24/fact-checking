@@ -3,7 +3,6 @@ from collections import Counter
 from datetime import datetime, timezone
 from html import escape
 import re
-import string
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
@@ -13,24 +12,24 @@ TIMEOUT = 20 * 60
 NO_RESULT = "Не удалось получить результат"
 INSUFFICIENT = {
     "conflicting_evidence": "источники расходятся",
-    "missing_direct_evidence": "ни одна цитата не совпадает с тезисом во всех деталях (кто, что, когда, сколько)",
+    "missing_direct_evidence": "ни одна цитата не совпала с фразой во всех деталях",
     "no_readable_candidates": "подходящих материалов не нашлось",
 }
 INCOMPLETE = {
-    "pages_unavailable": "часть найденных страниц не открылась",
+    "pages_unavailable": "ни одна найденная страница не открылась",
     "incomplete_search": "поиск выполнен не полностью",
     "claim_quote_mismatch": "агент не нашёл тезис в тексте новости",
 }
 KINDS = {"opinion": "Мнение автора", "unverifiable": "Непроверяемая фраза"}
 VERDICTS = {"supports": "Подтверждается", "refutes": "Опровергается"}
 CATEGORIES = {
-    "refutes": ("опровергается", "Красный", "rgba(218, 48, 62, .35)"),
-    "counterevidence": ("есть цитата против", "Оранжевый", "rgba(245, 112, 16, .55)"),
-    "supports": ("подтверждается", "Зелёный", "rgba(45, 165, 85, .3)"),
-    "insufficient_data": ("не хватило данных", "Жёлтый", "rgba(245, 211, 48, .4)"),
-    "incomplete": ("проверка прервалась", "Серый пунктир", "rgba(130, 130, 130, .35)"),
-    "unchecked": ("не проверялось", "Светло-серый", "rgba(180, 180, 180, .22)"),
-    "unknown": ("неизвестный результат", "Серый", "rgba(145, 145, 145, .3)"),
+    "refutes": ("опровергается", "#F0C0BA"),
+    "counterevidence": ("есть цитата против", "#F6CBAF"),
+    "supports": ("подтверждается", "#CBE3CE"),
+    "insufficient_data": ("не хватило данных", "#F5DF9A"),
+    "incomplete": ("проверка прервалась", "#E3DFD4"),
+    "unchecked": ("не проверялось", "#ECE9E1"),
+    "unknown": ("неизвестный результат", "#E3DFD4"),
 }
 STEPS = {
     "ok": "Выполнено", "empty": "Ничего не найдено",
@@ -115,7 +114,7 @@ def card_category(card):
     else:
         category = card.get("verdict")
     if category in ("incomplete", "insufficient_data"):
-        if any(item.get("stance") == "refutes" for item in card.get("evidence", [])):
+        if any(item.get("stance") == "refutes" for item in card.get("evidence") or []):
             return "counterevidence"
         return category
     return category if category in VERDICTS else "unknown"
@@ -124,8 +123,8 @@ def card_category(card):
 def card_label(card):
     category = card_category(card)
     if category == "counterevidence":
-        label = "Проверка прервалась" if card.get("status") == "incomplete" else "Не хватило данных"
-        return label + ", но есть цитата против"
+        return ("Проверка прервалась, но есть цитата против" if card.get("status") == "incomplete"
+                else "Есть цитата против")
     if category == "unchecked":
         return KINDS[card["kind"]]
     return CATEGORIES[category][0].capitalize()
@@ -153,21 +152,8 @@ def card_reason(card):
         return INSUFFICIENT.get(gap, fallback)
 
 
-def report_summary(report, text=""):
-    cards = report.get("cards", [])
-    counts = Counter(card_category(card) for card in cards)
-    if not counts:
-        return report_label(report, text)
-    parts = [f"{label.capitalize()}: {counts[key]}" for key, (label, _, _) in CATEGORIES.items() if counts[key]]
-    # Прерванные карточки с цитатой против попадают в «Есть цитата против», поэтому общее число прерванных отдельно.
-    interrupted = sum(card.get("status") == "incomplete" for card in cards)
-    if interrupted > counts["incomplete"]:
-        parts.append(f"Всего прервано: {interrupted}")
-    return " · ".join(parts)
-
-
 def best_evidence(card, stance=None):
-    evidence = card.get("evidence", [])
+    evidence = card.get("evidence") or []
     if not evidence:
         return None
     if stance is not None:
@@ -182,10 +168,6 @@ def best_evidence(card, stance=None):
             return next((item for item in matches if item.get("direct") is True
                          and item.get("covers_conditions") is True), matches[0])
     return None
-
-
-def expanded(card):
-    return card.get("status") == "incomplete" or card.get("verdict") in {"refutes", "insufficient_data"}
 
 
 READ_FAILURES = {
@@ -215,9 +197,70 @@ def step_label(step):
     return STEPS.get(code, code or "Исход неизвестен")
 
 
-def escape_label(value):
-    # Заголовок expander понимает Markdown, LaTeX и директивы Streamlit, поэтому экранируем всю пунктуацию.
-    return re.sub(f"([{re.escape(string.punctuation)}])", r"\\\1", " ".join(value.splitlines()))
+def comment_text(value):
+    """Комментарий модели ограничен 300 знаками. Обрыв показываем многоточием, чтобы не потерять оговорку."""
+    value = value.strip()
+    if len(value) < 299 or value[-1] in ".!?…»)":
+        return value
+    return value.rsplit(" ", 1)[0].rstrip(" (,;:—–-") + "…"
+
+
+INK = {"refutes": "#A32B2B", "counterevidence": "#A3480C", "supports": "#2B6A43", "insufficient_data": "#7A5A00"}
+
+
+def ink(card):
+    return INK.get(card_category(card), "#6B675E")
+
+
+def badge(card, number):
+    """Кружок с номером: одинаковый в тексте новости и в карточке."""
+    border = "1px dashed currentColor" if card.get("status") == "incomplete" else "1px solid transparent"
+    return (f'<span style="display: inline-block; box-sizing: border-box; min-width: 1.4rem; height: 1.4rem; '
+            f'padding: 0 .3rem; border-radius: .7rem; border: {border}; background: {ink(card)}; '
+            f'color: #FFF; vertical-align: 1px; font: 600 .75rem/1.3rem &quot;Source Sans&quot;, sans-serif; text-align: center">{number}</span>')
+
+
+def summary_line(cards):
+    """Итог и расшифровка цветов в одной строке."""
+    counts = Counter(card_category(card) for card in cards)
+    rows = [(color, "1px dashed currentColor" if key == "incomplete" else "1px solid transparent", label, counts[key])
+            for key, (label, color) in CATEGORIES.items() if counts[key]]
+    interrupted = sum(card.get("status") == "incomplete" for card in cards)
+    if interrupted > counts["incomplete"]:
+        rows.append(("transparent", "1px dashed currentColor", "всего прервано", interrupted))
+    items = "".join(f'<span style="background: {color}; border: {border}; border-radius: 1rem; padding: .15rem .75rem">'
+                    f'{escape(label.capitalize())}: <b>{count}</b></span>' for color, border, label, count in rows)
+    return f'<div style="display: flex; flex-wrap: wrap; gap: .5rem">{items}</div>'
+
+
+TERMS = {"слот": "условие", "слота": "условия", "слоту": "условию", "слотом": "условием", "слоте": "условии",
+         "слоты": "условия", "слотов": "условий", "слотам": "условиям", "слотами": "условиями", "слотах": "условиях"}
+
+
+def plain_comment(value):
+    """Комментарий агента: «слот» заменён на «условие», «документ D2» на «документ 2», служебный «статус — context» убран."""
+    status = r"статус\s*[—–-]\s*(?:context|supports|refutes)\b"
+    value = re.sub(rf"(?<=[.!?])\s+Поскольку [^.!?]*, {status}\.?|,?\s*{status}", "", comment_text(value or ""), flags=re.I)
+    text = re.sub(r"\b(?:" + "|".join(TERMS) + r")\b", lambda m: TERMS[m[0].lower()].capitalize() if m[0][0].isupper()
+                  else TERMS[m[0].lower()], value, flags=re.I)
+    return re.sub(r"\b(документ\w*\s+)D(\d+)\b", r"\1\2", text, flags=re.I)
+
+
+# Заметки о работе поиска. Читателю новости они не помогают, поэтому показаны в раскрытой карточке.
+TECHNICAL_FLAGS = {"context_covers", "access_limited", "same_publisher", "read_limit", "round_limit", "quote_mismatch"}
+
+
+def card_heading(card, number):
+    return (f'<div style="display: flex; align-items: center; gap: .5rem; margin-bottom: .5rem; '
+            f'color: {ink(card)}; font-size: .9rem; font-weight: 600">{badge(card, number)}<span>{escape(card_label(card))}</span></div>'
+            f'<h2 id="fact-{number}" style="margin: 0; padding: 0; font: 600 1.2rem/1.4 &quot;Source Serif&quot;, Georgia, serif; '
+            f'font-variant-numeric: lining-nums; letter-spacing: 0; overflow-wrap: anywhere">{escape(card.get("quote", ""))}</h2>')
+
+
+def quote_block(value):
+    return (f'<blockquote style="margin: 0; padding: 0; border: 0; color: inherit; '
+            f'font: 400 1.05rem/1.55 &quot;Source Serif&quot;, Georgia, serif; font-variant-numeric: lining-nums; '
+            f'white-space: pre-wrap; overflow-wrap: anywhere">{escape(value)}</blockquote>')
 
 
 def news_highlights(text, cards):
@@ -240,15 +283,18 @@ def news_highlights(text, cards):
     for start, end, number, card in sorted(marks):
         body.append(escape(text[cursor:start]))
         category = card_category(card)
-        color = CATEGORIES[category][2]
-        interrupted = card.get("status") == "incomplete"
-        border = "; border: 1px dashed currentColor" if interrupted else ""
-        marker = f"{number} ⚠" if interrupted else str(number)
-        body.append(f'<mark style="background-color: {color}; color: inherit{border}">'
-                    f'{escape(text[start:end])}<sup>[{marker}]</sup></mark>')
+        color = CATEGORIES[category][1]
+        border = "; outline: 1px dashed currentColor" if card.get("status") == "incomplete" else ""
+        phrase, last = re.match(r"(.*\s)?(\S*\s*)$", text[start:end], re.S).groups()
+        style = f"background-color: {color}; color: inherit; padding: .1rem 0; box-decoration-break: clone{border}"
+        body.append(f'<a href="#fact-{number}" style="color: inherit; text-decoration: none">'
+                    f'<mark style="{style}">{escape(phrase or "")}</mark><span style="white-space: nowrap">'
+                    f'<mark style="{style}">{escape(last)}</mark>&nbsp;{badge(card, number)}</span></a>')
         cursor = end
     body.append(escape(text[cursor:]))
-    return f'<div style="white-space: pre-wrap; overflow-wrap: anywhere">{"".join(body)}</div>', omitted
+    return (f'<div style="white-space: pre-wrap; overflow-wrap: anywhere; '
+            f'font: 400 1.25rem/1.75 &quot;Source Serif&quot;, Georgia, serif; font-variant-numeric: lining-nums">'
+            f'{"".join(body)}</div>'), omitted
 
 
 def source_url(value):

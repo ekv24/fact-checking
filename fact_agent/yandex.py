@@ -24,6 +24,7 @@ from .langfuse_client import observe
 
 SEARCH_URL = "https://searchapi.api.cloud.yandex.net/v2/web/search"
 MAX_BYTES = 4_000_000
+RATE_LIMIT_PAUSES = (2, 5)
 
 
 def site(url):
@@ -131,11 +132,18 @@ class Yandex:
         self._rate_lock = asyncio.Lock()
 
     async def _fetch_urls(self, payload):
-        async with self._rate_lock:
-            await asyncio.sleep(max(0, self.next_query_at - monotonic()))
-            self.next_query_at = monotonic() + 1.1
-        response = await self.http.post(SEARCH_URL, headers={
-            "Authorization": f"Api-Key {self.api_key}"}, json=payload)
+        # One throttled query must not discard the whole claim, so wait and repeat it.
+        for pause in (*RATE_LIMIT_PAUSES, None):
+            async with self._rate_lock:
+                await asyncio.sleep(max(0, self.next_query_at - monotonic()))
+                self.next_query_at = monotonic() + 1.1
+            response = await self.http.post(SEARCH_URL, headers={
+                "Authorization": f"Api-Key {self.api_key}"}, json=payload)
+            # The first request also opens the connection, so count the gap from the answer.
+            self.next_query_at = max(self.next_query_at, monotonic() + 1.1)
+            if response.status_code != 429 or pause is None:
+                break
+            self.next_query_at = max(self.next_query_at, monotonic() + pause)
         response.raise_for_status()
         return tuple(search_hits(response.json()))
 

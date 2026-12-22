@@ -1,9 +1,11 @@
 """Optional, local-only tracing. Instrument explicitly selected data, never clients or headers."""
 from contextlib import contextmanager, ExitStack
+from contextvars import ContextVar
 from functools import lru_cache
 import logging
 import os
 import re
+from time import monotonic
 from urllib.parse import urlsplit
 
 
@@ -72,15 +74,34 @@ def flush():
         log.warning("Langfuse flush failed (%s)", type(exc).__name__)
 
 
+_rows = ContextVar("observed_rows", default=None)
+
+
+@contextmanager
+def record():
+    """Collect names, timings and usage of the same steps in memory, without Langfuse."""
+    rows = []
+    token = _rows.set(rows)
+    try:
+        yield rows
+    finally:
+        _rows.reset(token)
+
+
 class Observation:
     def __init__(self, span=None):
         self.span = span
+        self.row = {}
 
     @property
     def trace_id(self):
         return self.span.trace_id if self.span else None
 
     def update(self, **fields):
+        if "usage_details" in fields:
+            self.row["usage_details"] = fields["usage_details"]
+        if self.row.get("name") == "yandex_query" and "output" in fields:
+            self.row["output"] = {"cache": fields["output"].get("cache")}
         if self.span:
             try:
                 self.span.update(**redact(fields))
@@ -93,6 +114,10 @@ def observe(name, inputs, kind="tool", **options):
     """Close the SDK context without forwarding exception text or stack frames."""
     stack = ExitStack()
     obs = Observation()
+    obs.row.update(name=name, kind=kind, seconds=0)
+    start = monotonic()
+    if (rows := _rows.get()) is not None:
+        rows.append(obs.row)
     try:
         sdk = client()
         if sdk:
@@ -106,6 +131,7 @@ def observe(name, inputs, kind="tool", **options):
         obs.update(level="ERROR", status_message=type(exc).__name__)
         raise
     finally:
+        obs.row["seconds"] = monotonic() - start
         try:
             stack.close()
         except Exception as exc:

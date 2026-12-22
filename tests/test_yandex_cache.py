@@ -63,12 +63,40 @@ class YandexCacheTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([r.steps[0]["cache"] for r in results], ["miss", "shared", "hit"])
         self.assertTrue(all(r.steps[0]["status"] == "empty" for r in results))
 
+    async def test_throttled_query_waits_and_repeats(self):
+        responses = iter([httpx.Response(429), search_response(URL), httpx.Response(200, text="<p>Решение</p>",
+                          headers={"Content-Type": "text/html; charset=utf-8"})])
+        async with httpx.AsyncClient(transport=httpx.MockTransport(lambda req: next(responses))) as http:
+            web = Yandex(http, "key", None, {"cbr.ru"})
+            with (patch("fact_agent.yandex.monotonic", return_value=100.0),
+                  patch("fact_agent.yandex.asyncio.sleep") as sleep):
+                result = await web.search(["ставка"], 1, set())
+        self.assertEqual([s["status"] for s in result.steps], ["ok", "ok"])
+        self.assertTrue(result.complete)
+        self.assertEqual(sleep.await_args_list[1].args, (2.0,))
+
+    async def test_pause_is_counted_from_the_answer(self):
+        clock = [100.0]
+
+        def slow_server(request):
+            clock[0] += 0.9
+            return search_response()
+
+        async with httpx.AsyncClient(transport=httpx.MockTransport(slow_server)) as http:
+            web = Yandex(http, "key", None, {"cbr.ru"})
+            with (patch("fact_agent.yandex.monotonic", side_effect=lambda: clock[0]),
+                  patch("fact_agent.yandex.asyncio.sleep") as sleep):
+                await web.search(["первый", "второй"], 1, set())
+        self.assertAlmostEqual(sleep.await_args_list[1].args[0], 1.1)
+
     async def test_http_and_xml_errors_are_retried_and_successes_evicted_by_lru(self):
-        responses = iter([httpx.Response(429), httpx.Response(200, json={"rawData": "!"}),
+        responses = iter([httpx.Response(429), httpx.Response(429), httpx.Response(429),
+                          httpx.Response(200, json={"rawData": "!"}),
                           search_response(), search_response(), search_response(), search_response()])
         async with httpx.AsyncClient(transport=httpx.MockTransport(lambda req: next(responses))) as http:
             web = Yandex(http, "key", None, {"cbr.ru"}, cache_size=2)
-            with patch("fact_agent.yandex.monotonic", side_effect=range(0, 100, 2)):
+            with (patch("fact_agent.yandex.monotonic", side_effect=range(0, 100, 2)),
+                  patch("fact_agent.yandex.asyncio.sleep")):
                 steps = [(await web.search([q], 1, set())).steps[0]
                          for q in ["A", "A", "A", "B", "A", "C", "A", "B"]]
         self.assertEqual([s["status"] for s in steps[:2]], ["http_429", "search_error"])

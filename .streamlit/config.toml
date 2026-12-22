@@ -13,3 +13,14 @@ gatherUsageStats = false
 [client]
 showErrorDetails = "none"
 toolbarMode = "minimal"
+
+[theme]
+base = "light"
+primaryColor = "#B4532F"
+linkColor = "#A64B2A"
+backgroundColor = "#FAF9F5"
+secondaryBackgroundColor = "#F0EEE6"
+textColor = "#1F1E1D"
+borderColor = "#E0DCCF"
+baseRadius = "0.6rem"
+headingFont = "serif"

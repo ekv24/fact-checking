@@ -101,6 +101,18 @@ class TracingTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(report["status"], "completed")
         self.assertEqual(len(report["cards"][0]["trace"]), 3)
 
+    async def test_steps_are_recorded_without_langfuse(self):
+        with patch.object(tracing, "client", return_value=None):
+            with tracing.record() as rows:
+                await run(NEWS, Model(), branch())
+            count = len(rows)
+            await run(NEWS, Model(), branch())
+        self.assertEqual(len(rows), count)
+        self.assertEqual(rows[0]["name"], "sverka")
+        self.assertIn("claim_1", [row["name"] for row in rows])
+        self.assertTrue(all(row["seconds"] >= 0 for row in rows))
+        self.assertNotIn(NEWS, str(rows))
+
     def test_local_only_and_sensitive_values(self):
         with patch.dict(os.environ, LANGFUSE_TRACING_ENABLED="true", LANGFUSE_PUBLIC_KEY="pk-demo",
                         LANGFUSE_SECRET_KEY="sk-demo", LANGFUSE_BASE_URL="https://not-local.example"):
