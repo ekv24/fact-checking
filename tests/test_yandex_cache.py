@@ -75,6 +75,20 @@ class YandexCacheTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(result.complete)
         self.assertEqual(sleep.await_args_list[1].args, (2.0,))
 
+    async def test_pause_is_counted_from_the_answer(self):
+        clock = [100.0]
+
+        def slow_server(request):
+            clock[0] += 0.9
+            return search_response()
+
+        async with httpx.AsyncClient(transport=httpx.MockTransport(slow_server)) as http:
+            web = Yandex(http, "key", None, {"cbr.ru"})
+            with (patch("fact_agent.yandex.monotonic", side_effect=lambda: clock[0]),
+                  patch("fact_agent.yandex.asyncio.sleep") as sleep):
+                await web.search(["первый", "второй"], 1, set())
+        self.assertAlmostEqual(sleep.await_args_list[1].args[0], 1.1)
+
     async def test_http_and_xml_errors_are_retried_and_successes_evicted_by_lru(self):
         responses = iter([httpx.Response(429), httpx.Response(429), httpx.Response(429),
                           httpx.Response(200, json={"rawData": "!"}),

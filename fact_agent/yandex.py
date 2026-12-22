@@ -139,6 +139,8 @@ class Yandex:
                 self.next_query_at = monotonic() + 1.1
             response = await self.http.post(SEARCH_URL, headers={
                 "Authorization": f"Api-Key {self.api_key}"}, json=payload)
+            # The first request also opens the connection, so count the gap from the answer.
+            self.next_query_at = max(self.next_query_at, monotonic() + 1.1)
             if response.status_code != 429 or pause is None:
                 break
             self.next_query_at = max(self.next_query_at, monotonic() + pause)
