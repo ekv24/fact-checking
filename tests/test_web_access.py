@@ -9,7 +9,7 @@ from fact_agent.yandex import MAX_BYTES, SearchHit, Yandex
 FIRST = "https://first.example/"
 OTHER = "https://other.example/"
 THIRD = "https://third.example/"
-HOSTS = {"first.example", "other.example", "third.example"}
+HOSTS = {"first.example", "www.first.example", "other.example", "third.example"}
 
 
 def html(text):
@@ -53,6 +53,16 @@ class PageAccessTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(seen, set(self.reads))
             self.assertNotIn(urls[-1], seen)
             self.assertTrue(result.only_read_failures)
+
+    async def test_www_variant_is_not_a_different_host(self):
+        www = FIRST.replace("https://", "https://www.")
+        self.assertNotEqual(www, FIRST)
+        for failed, same in ((FIRST, www), (www, FIRST)):
+            with self.subTest(failed=failed):
+                pages = {failed: httpx.Response(403), same: httpx.Response(403), OTHER: html("article")}
+                result = await self.search([failed, same, OTHER], pages, 2)
+                self.assertEqual(self.reads, [failed, OTHER])
+                self.assertEqual(result.steps[-1]["selection_reason"], "untried_host_after_read_failures")
 
     async def test_first_success_keeps_original_order(self):
         urls = [FIRST, FIRST + "1", FIRST + "2", OTHER]
