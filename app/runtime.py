@@ -11,13 +11,8 @@ from threading import Lock
 from time import monotonic
 from uuid import uuid4
 
-import httpx
-
 from app import adapter
-from fact_agent.__main__ import registry
-from fact_agent.llm import NeuralDeep, StageError
-from fact_agent.settings import DEFAULT_WEB_HOSTS
-from fact_agent.yandex import Yandex
+from fact_agent.settings import DEFAULT_WEB_HOSTS, registry
 
 
 executor = ThreadPoolExecutor(max_workers=1)
@@ -112,6 +107,8 @@ class LoggedModel:
         self.calls = 0
 
     async def ask(self, schema, instruction, data):
+        from fact_agent.llm import StageError
+
         start = monotonic()
         self.calls += 1
         outcome = "unexpected_error"
@@ -131,6 +128,11 @@ class LoggedModel:
 
 
 async def live_check(text, published_at):
+    # Keep search, parsing and model clients off the login and saved-example paths.
+    import httpx
+    from fact_agent.llm import NeuralDeep
+    from fact_agent.yandex import Yandex
+
     start = monotonic()
     run_id = uuid4().hex
     directory = log_directory()

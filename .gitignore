@@ -16,3 +16,7 @@ node_modules/
 .telegram/
 *.session
 *.session-*
+
+# Local runs and measurement outputs
+.scratch/golden-runs/
+.scratch/stage-eval/

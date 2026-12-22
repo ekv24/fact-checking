@@ -43,6 +43,10 @@ async def verify(version):
                 model.events = iter(record["calls"])
                 report = await run(case["text"],model,web,published_at=case.get("published_at"))
                 report.pop("as_of")
+                # The archive predates post-run UI hints and tracing.
+                report.pop("langfuse_trace_id", None)
+                for card in report["cards"]:
+                    card.pop("diagnostics", None)
                 record["output"].pop("as_of")
                 if next(model.events,None) is not None or report != record["output"]:
                     raise AssertionError(f'Different production output on {case["id"]}')

@@ -12,15 +12,11 @@ from dotenv import load_dotenv
 from telethon import errors
 
 from .llm import NeuralDeep
+from .langfuse_client import flush
 from .pipeline import run
-from .settings import DEFAULT_WEB_HOSTS
+from .settings import DEFAULT_WEB_HOSTS, registry
 from .telegram import Telegram
 from .yandex import Yandex
-
-
-def registry(key, default=""):
-    values = (v.strip().lower() for v in os.getenv(key, default).split(","))
-    return list(dict.fromkeys(v for v in values if v))
 
 
 async def main():
@@ -60,6 +56,7 @@ async def main():
     except (OSError, ValueError, errors.RPCError) as exc:
         parser.exit(2, f"Ошибка запуска: {exc}\n")
     finally:
+        flush()
         if telegram is not None:
             await telegram.close()
 

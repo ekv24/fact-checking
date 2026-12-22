@@ -1,0 +1,3 @@
+-r requirements-tracing.txt
+-r requirements-ui.txt
+numpy>=1.26,<3
