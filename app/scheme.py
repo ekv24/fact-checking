@@ -1,9 +1,8 @@
 """Схемы проверки: путь от запросов до вывода и страницы, на которых он держится."""
 from difflib import SequenceMatcher
 from html import escape
-from math import log
 import re
-from urllib.parse import urlsplit
+from urllib.parse import urldefrag, urlsplit
 
 from app import adapter
 
@@ -31,11 +30,15 @@ def rubles(value):
     return (f"{value:.1f}".removesuffix(".0") if value < 10 else f"{value:.0f}").replace(".", ",") + " ₽"
 
 
+def covers(item):
+    return item.get("covers_conditions") is not False
+
+
 def deciding_sites(card):
-    """Сайты цитат, по которым базовое правило ставит вывод."""
-    quotes = [item for item in card.get("evidence") or [] if item.get("stance") == card.get("verdict")]
-    strict = [item for item in quotes if item.get("direct") is True and item.get("covers_conditions") is True]
-    return list(dict.fromkeys(name for item in strict or quotes if (name := host(item.get("url")))))
+    """Сайты, где цитата целиком совпала с выводом."""
+    return list(dict.fromkeys(name for item in card.get("evidence") or []
+                              if item.get("stance") == card.get("verdict") and covers(item)
+                              and (name := host(item.get("url")))))
 
 
 def path(card):
@@ -46,21 +49,11 @@ def path(card):
     searches = [step for step in steps if step.get("operation") != "read"]
     critic = [item for record in trace for item in record.get("critic") or []]
     return {
-        "rounds": len(trace), "searches": searches, "reads": reads,
+        "rounds": sum(bool(record.get("steps")) for record in trace), "searches": searches, "reads": reads,
         "listed": len({url for step in searches for url in step.get("matched") or []}),
         "opened": sum(step.get("status") == "ok" for step in reads),
         "kept": len({item.get("candidate_id") for item in critic if item.get("decision") == "keep"}),
     }
-
-
-def outcome(card):
-    category = adapter.card_category(card)
-    if category in adapter.VERDICTS:
-        sites = deciding_sites(card)
-        return adapter.card_label(card), "по " + ", ".join(sites) if sites else ""
-    if card.get("status") == "incomplete":
-        return "Прервалась", "вывода нет"
-    return adapter.card_label(card), "вывода нет" if category == "counterevidence" else "точной цитаты не нашлось"
 
 
 def run_line(report):
@@ -70,9 +63,9 @@ def run_line(report):
         return ""
     usage = report.get("usage") or {}
     searches = sum(len(item["searches"]) for item in facts)
-    # Одну страницу агент может прочитать для нескольких фактов.
+    # Одна страница или цитата может пригодиться нескольким фактам.
     opened = len({step.get("url") for item in facts for step in item["reads"] if step.get("status") == "ok"})
-    quotes = sum(len(card.get("evidence") or []) for card in report["cards"])
+    quotes = len({(item.get("url"), item.get("quote")) for card in report["cards"] for item in card.get("evidence") or []})
     line = (f"Агент сделал {counted(searches, 'запрос', 'запроса', 'запросов')}, "
             f"прочитал {counted(opened, 'страницу', 'страницы', 'страниц')} "
             f"и нашёл {counted(quotes, 'цитату', 'цитаты', 'цитат')}")
@@ -83,8 +76,8 @@ def run_line(report):
 
 
 STATES = {
-    "supports": "цитата подтверждает", "refutes": "цитата опровергает", "partial": "цитата совпала не во всём",
-    "unused": "не пригодилась", "failed": "не открылась",
+    "supports": "цитата подтверждает", "refutes": "цитата опровергает", "against": "цитата против, но совпало не всё",
+    "partial": "цитата по теме", "unused": "цитаты не дала", "failed": "не открылась",
 }
 
 
@@ -93,12 +86,11 @@ def page_states(card):
     trace = card.get("trace") or []
     steps = [step for record in trace for step in record.get("steps") or []]
     titles = {hit.get("url"): hit.get("title") for step in steps for hit in step.get("hits") or []}
-    found = {}
+    found, strength = {}, ("refutes", "supports", "against", "partial")
     for item in card.get("evidence") or []:
-        full = item.get("covers_conditions") is not False and item.get("stance") in adapter.VERDICTS
-        state = item["stance"] if full else "partial"
-        key = item.get("candidate_id") or item.get("url")
-        if found.get(key, (None, "partial"))[1] == "partial":
+        stance, key = item.get("stance"), item.get("candidate_id") or item.get("url")
+        state = stance if stance in adapter.VERDICTS and covers(item) else "against" if stance == "refutes" else "partial"
+        if key not in found or strength.index(state) < strength.index(found[key][1]):
             found[key] = item.get("url") or "", state
     result = {}
     for step in steps:
@@ -112,43 +104,50 @@ def page_states(card):
     return [(url, titles.get(url) or "", state) for url, state in result.items()]
 
 
-def _terms(text):
-    return {word[:5] for word in re.findall(r"[^\W_]+", text.lower()) if len(word) > 3 or word.isdigit()}
-
-
 def unopened(card):
-    """Ссылки из выдачи вне списка сайтов, сначала похожие на тезис. Агент их не читал."""
+    """Ссылки из выдачи на сайты не из списка: их агент не открывал."""
     steps = [step for record in card.get("trace") or [] for step in record.get("steps") or []]
-    hits, listed = {}, {url for step in steps for url in step.get("matched") or []}
-    for step in steps:
-        for hit in step.get("hits") or []:
-            if hit.get("url") not in listed and host(hit.get("url")):
-                hits.setdefault(hit["url"], hit)
-    goal = _terms(" ".join([card.get("text") or "", card.get("quote") or "",
-                            *(re.sub(r"site:\S+", "", step.get("query") or "") for step in steps)]))
-    parts = {url: [part for passage in hit.get("passages") or [] for part in re.split(r"(?<=[.!?])\s+", passage)]
-             for url, hit in hits.items()}
-    seen = [goal & _terms(" ".join(value)) for value in parts.values()]
-    weight = {term: log(1 + len(seen) / sum(term in terms for terms in seen)) for terms in seen for term in terms}
-    ranked = []
-    for url, sentences in parts.items():
-        best = max(sentences, key=lambda part: sum(weight.get(term, 0) for term in goal & _terms(part)), default="")
-        shared = goal & _terms(best)
-        ranked.append((sum(weight[term] for term in shared) if len(shared) >= 4 else 0, url, best))
-    return sorted(ranked, key=lambda row: -row[0])
+    listed = {url for step in steps for url in step.get("matched") or []}
+    hits = {urldefrag(hit["url"]).url: hit.get("title") or "" for step in steps for hit in step.get("hits") or []
+            if host(hit.get("url"))}
+    return [(url, title) for url, title in hits.items() if url not in listed]
+
+
+def retold(card):
+    """Все условия совпали, но в источниках только пересказ, а не прямое сообщение."""
+    return card.get("gap") == "missing_direct_evidence" and any(
+        item.get("stance") in adapter.VERDICTS and item.get("covers_conditions") for item in card.get("evidence") or [])
 
 
 def _basis(card, pages):
     category = adapter.card_category(card)
-    quotes = sum(state in ("supports", "refutes", "partial") for _, _, state in pages)
+    quotes = sum(state in ("supports", "refutes", "against", "partial") for _, _, state in pages)
     if card.get("status") == "incomplete":
         return "Проверка прервалась", "вывода нет"
     if category in adapter.VERDICTS:
-        sites = deciding_sites(card)
-        return counted(len(sites), "сайт", "сайта", "сайтов"), "на них держится вывод" if len(sites) > 1 else "на нём держится вывод"
+        count = len(deciding_sites(card))
+        verb = {"supports": ("подтверждает", "подтверждают"), "refutes": ("опровергает", "опровергают")}[category]
+        return counted(count, "сайт", "сайта", "сайтов"), verb[plural(count, 0, 1, 1)]
     if card.get("gap") == "conflicting_evidence":
         return "Источники расходятся", "вывода нет"
+    if retold(card):
+        return "Есть только пересказ", "вывода нет"
+    if category == "counterevidence":
+        return "Есть цитата против", "для вывода её не хватило"
     return "Точной цитаты нет", f'{counted(quotes, "страница", "страницы", "страниц")} по теме' if quotes else "по теме ничего"
+
+
+def _attempts(card, rounds, max_rounds):
+    """Сколько раз агент искал и почему остановился без вывода."""
+    if rounds < 2:
+        return ""
+    text, trace = f'Искал {counted(rounds, "раз", "раза", "раз")}', card["trace"]
+    if card.get("status") != "incomplete" and adapter.card_category(card) not in adapter.VERDICTS:
+        if not trace[-1].get("steps"):
+            text += ", новых запросов не придумал"
+        elif rounds == max_rounds:
+            text += ", больше попыток не положено"
+    return f'<div class="sv-hint">{text}</div>'
 
 
 def run_scheme(report):
@@ -174,31 +173,22 @@ def run_scheme(report):
                 link = f'href="{escape(url, quote=True)}" target="_blank" rel="noopener noreferrer"' if adapter.source_url(url) else ""
                 squares += f'<a {link} class="sv-page sv-p-{state}" title="{label}" aria-label="{label}"></a>'
             chips += f'<span class="sv-site">{escape(name)}<span>{squares}</span></span>'
-        flow, notes = path(card), ""
-        if flow["rounds"] > 1:
-            limit = ", остановился по лимиту" if flow["rounds"] == report.get("max_rounds") else ""
-            notes += (f'<div class="sv-hint">Искал {counted(flow["rounds"], "раз", "раза", "раз")}, '
-                      f'каждый раз с новыми запросами{limit}</div>')
-        if adapter.card_category(card) not in adapter.VERDICTS and (outside := unopened(card)):
-            leads = "".join(
-                f'<li><a href="{escape(url, quote=True)}" target="_blank" rel="noopener noreferrer"><b>{escape(host(url))}</b></a> '
-                f'{escape(text)}</li>' for score, url, text in outside[:2] if score and score >= .8 * outside[0][0])
-            count = counted(len(outside), "ссылку", "ссылки", "ссылок")
-            notes += (f'<div class="sv-lead"><div>Ещё {count} агент видел в поиске, но не открывал: сайты не из списка'
-                      + (". По словам ближе всего к фразе:" if leads else "") + f'</div>{f"<ul>{leads}</ul>" if leads else ""}</div>')
+        notes = _attempts(card, path(card)["rounds"], report.get("max_rounds"))
+        if adapter.card_category(card) not in adapter.VERDICTS and (outside := len(unopened(card))):
+            count = counted(outside, "ссылку", "ссылки", "ссылок")
+            notes += f'<div class="sv-hint">Ещё {count} не открывал: этих сайтов нет в списке разрешённых</div>'
         own = claims.get(card.get("claim_id")) or {}
         spent = [seconds(sum(own.get(key, 0) for key in ("model", "search", "read")))] if own else []
         if own.get("rub"):
             spent.append(rubles(own["rub"]))
         title, basis = _basis(card, pages)
         rows.append(
-            f'<div class="sv-row">{adapter.badge(card, number)}<div class="sv-what">'
-            f'<div class="sv-claim">{escape(card.get("quote") or "")}</div>'
+            f'<div class="sv-row"><a href="#fact-{number}" aria-label="К факту {number}">{adapter.badge(card, number)}</a><div>'
             f'<div class="sv-sites">{chips or "Ни одной страницы не прочитано"}</div>{notes}</div>'
             f'<div class="sv-out"><b style="color: {adapter.ink(card)}">{escape(title)}</b><span>{escape(basis)}</span>'
             f'<span>{" · ".join(spent)}</span></div></div>')
     legend = "".join(f'<span><i class="sv-page sv-p-{key}"></i>{label}</span>' for key, label in STATES.items() if key in used)
-    return f'<div class="sv-run">{"".join(rows)}<div class="sv-legend">{legend}</div></div>'
+    return f'{"".join(rows)}<div class="sv-legend">{legend}</div>'
 
 
 def _query_row(step):
@@ -238,11 +228,11 @@ def pages(card, shown):
     def quotes(url, title, items):
         for item in items:
             if any(item is other for other in shown):
-                yield 0, _page_row(url, title, "цитата в карточке", "good")
+                yield 0, _page_row(url, title, "цитата в карточке", "bad" if item.get("stance") == "refutes" else "good" if item.get("stance") == "supports" else "none")
             else:
                 partial = ", совпало не всё" if item.get("covers_conditions") is False else ""
                 yield 1, _page_row(url, title, stances.get(item.get("stance"), "позиция не указана") + partial,
-                                   "good" if item.get("stance") in adapter.VERDICTS else "none", item.get("quote") or "")
+                                   {"supports": "good", "refutes": "bad"}.get(item.get("stance"), "none"), item.get("quote") or "")
 
     rows = []
     for step in (step for record in trace for step in record.get("steps") or [] if step.get("operation") == "read"):
@@ -270,21 +260,20 @@ def reworded(card):
 
 
 def claim_scheme(card, shown):
-    """Путь одного факта: запросы, страницы, вывод."""
+    """Путь одного факта: сколько найдено, что искал, что прочитал, что не открыл."""
     flow = path(card)
-    title, basis = outcome(card)
-    searches = len(flow["searches"])
-    nodes = [(searches, plural(searches, "запрос", "запроса", "запросов")
-              + (f' за {counted(flow["rounds"], "заход", "захода", "заходов")}' if flow["rounds"] > 1 else "")),
-             (flow["listed"], plural(flow["listed"], "ссылка", "ссылки", "ссылок") + " с сайтов из списка"),
-             (flow["opened"], plural(flow["opened"], "страница прочитана", "страницы прочитаны", "страниц прочитано")),
-             (flow["kept"], plural(flow["kept"], "подошла", "подошли", "подошли"))]
-    boxes = "".join(f"<li><b>{count}</b><span>{label}</span></li>" for count, label in nodes)
-    boxes += (f'<li class="sv-end" style="background: {adapter.CATEGORIES[adapter.card_category(card)][2]}">'
-              f'<b>{escape(title)}</b><span>{escape(basis)}</span></li>')
+    line = " → ".join((
+        counted(len(flow["searches"]), "запрос", "запроса", "запросов"),
+        counted(flow["listed"], "ссылка", "ссылки", "ссылок") + " с разрешённых сайтов",
+        counted(flow["opened"], "страница прочитана", "страницы прочитаны", "страниц прочитано"),
+        f'{flow["kept"]} по теме'))
     lists = ""
     if flow["searches"]:
-        lists += f'<div><h3>Что искал <small>ссылок с сайтов из списка</small></h3><ul>{"".join(map(_query_row, flow["searches"]))}</ul></div>'
+        lists += f'<div><h3>Что искал <small>ссылок с разрешённых сайтов</small></h3><ul>{"".join(map(_query_row, flow["searches"]))}</ul></div>'
     if rows := pages(card, shown):
         lists += f'<div><h3>Что прочитал</h3><ul>{"".join(rows)}</ul></div>'
-    return f'<div class="sv-path"><ol>{boxes}</ol><div class="sv-lists">{lists}</div></div>'
+    outside = ", ".join(f'<a href="{escape(url, quote=True)}" title="{escape(title, quote=True)}" target="_blank" '
+                        f'rel="noopener noreferrer">{escape(host(url))}</a>' for url, title in unopened(card))
+    if outside:
+        outside = f'<div class="sv-hint">Не открывал, этих сайтов нет в списке: {outside}</div>'
+    return f'<div class="sv-path"><div>{line}</div><div class="sv-lists">{lists}</div>{outside}</div>'

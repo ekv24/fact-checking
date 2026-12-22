@@ -99,7 +99,7 @@ def elapsed_ms(start):
     return round((monotonic() - start) * 1000)
 
 
-SEARCH_RUB = .48  # синхронный запрос Yandex Search API: 480 ₽ за 1000
+SEARCH_RUB = .488  # дневной тариф Yandex Search API: 488 ₽ за 1000 запросов, ночью 366 ₽ (22.12.2026)
 
 
 async def model_rates(http):

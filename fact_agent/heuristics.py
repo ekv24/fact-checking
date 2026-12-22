@@ -210,7 +210,7 @@ def diagnose(card):
         flag("one_source", "low", "Решающее свидетельство найдено только на одном сайте или канале.")
 
     if not incomplete and any(s.get("status") and s["status"] not in OK for s in steps):
-        flag("access_limited", "medium", "Часть запросов или чтений завершилась ошибкой.")
+        flag("access_limited", "medium", "Часть страниц не открылась или поиск не ответил.")
     if _read_limit_reached(trace):
         flag("read_limit", "low", "Раунд исчерпал лимит чтения. Часть разрешённых ссылок осталась без проверки.")
     if fact and verdict == "insufficient_data" and any(

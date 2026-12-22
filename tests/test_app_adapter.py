@@ -98,19 +98,23 @@ class AdapterTests(unittest.TestCase):
         for value, expected in [
             ("Источник пишет о ставке. Но слот даты не покрыт.", "Источник пишет о ставке. Но условие даты не покрыт."),
             ("Азотная кислота опасна.", "Азотная кислота опасна."),
-            ("Суммы нет в D2. Поскольку сумма не названа, статус — context.", "Суммы нет в документ 2."),
-            ("Поскольку сумма другая, статус — refutes.", "Поскольку сумма другая."),
+            ("В документе D2 суммы нет. Витамин D3 ни при чём.", "В документе 2 суммы нет. Витамин D3 ни при чём."),
+            ("Суммы нет. Поскольку сумма не названа, статус — context.", "Суммы нет."),
+            ("Сумма совпала. " + "а" * 270 + " либо тезис неточен (им", "Сумма совпала. " + "а" * 270 + " либо тезис неточен…"),
             (None, ""),
         ]:
             self.assertEqual(adapter.plain_comment(value), expected)
 
-    def test_single_site_and_quote_count(self):
+    def test_deciding_sites_and_quote_count(self):
         def card(*urls):
             return {"verdict": "supports", "evidence": [{"stance": "supports", "url": url} for url in urls]}
 
-        self.assertEqual(adapter.single_site(card("https://www.rbc.ru/1", "https://rbc.ru/2")), "rbc.ru")
-        self.assertIsNone(adapter.single_site(card("https://ria.ru/1", "https://rbc.ru/2")))
-        self.assertIsNone(adapter.single_site({"verdict": "supports", "evidence": None}))
+        self.assertEqual(scheme.deciding_sites(card("https://www.rbc.ru/1", "https://rbc.ru/2")), ["rbc.ru"])
+        two = card("https://ria.ru/1", "https://rbc.ru/2")
+        self.assertEqual(scheme.deciding_sites(two), ["ria.ru", "rbc.ru"])
+        two["evidence"][1]["covers_conditions"] = False
+        self.assertEqual(scheme.deciding_sites(two), ["ria.ru"])
+        self.assertEqual(scheme.deciding_sites({"verdict": "supports", "evidence": None}), [])
         self.assertEqual([scheme.counted(n, "цитата", "цитаты", "цитат") for n in (1, 2, 5, 11, 21)],
                          ["1 цитата", "2 цитаты", "5 цитат", "11 цитат", "21 цитата"])
 
@@ -187,15 +191,15 @@ class AdapterTests(unittest.TestCase):
             {"operation": "read", "url": "https://tass.ru/1", "status": "read_error", "reason": "access_challenge"},
         ], "critic": [{"candidate_id": page, "decision": "keep"}, {"candidate_id": "no", "decision": "reject"}]}]}
         html = scheme.claim_scheme(card, [shown])
-        for text in ("<b>3</b><span>запроса", "<b>1</b><span>ссылка с сайтов", "<b>2</b><span>страницы прочитаны",
-                     "<b>1</b><span>подошла", "по rbc.ru", "ставка <em>на tass.ru</em>", "1 из 5",
+        for text in ("3 запроса → 1 ссылка с разрешённых сайтов → 2 страницы прочитаны → 1 по теме",
+                     "ставка <em>на tass.ru</em>", "1 из 5",
                      "отказ, слишком часто", "&lt;b&gt;Заголовок", "цитата в карточке", "не подошла",
                      "цитата против, совпало не всё", "<q>&lt;script&gt;</q>", "сайт просит пройти проверку посетителя"):
             self.assertIn(text, html)
         self.assertNotIn("видна", html)
         for raw in ("<i>запрос", "<b>Заголовок", "<script>"):
             self.assertNotIn(raw, html)
-        self.assertIn("<b>0</b>", scheme.claim_scheme({}, []))
+        self.assertIn("0 запросов", scheme.claim_scheme({}, []))
         unsafe = scheme.claim_scheme({"evidence": [{"url": "javascript:alert(1)", "quote": "ц"}]}, [])
         self.assertNotIn("href", unsafe)
 
@@ -215,12 +219,13 @@ class AdapterTests(unittest.TestCase):
             {"kind": "opinion", "trace": []}]}
         html = scheme.run_scheme(report)
         self.assertEqual(html.count('class="sv-row"'), 3)
-        self.assertEqual([html.count(f'sv-page sv-p-{state}" title') for state in scheme.STATES], [1, 0, 1, 1, 1])
+        self.assertEqual([html.count(f'sv-page sv-p-{state}" title') for state in scheme.STATES], [1, 0, 0, 1, 1, 1])
         self.assertNotIn("цитата опровергает", html)
-        for text in ("1 сайт</b><span>на нём держится вывод", "&lt;b&gt;", "Искал 3 раза, каждый раз с новыми запросами, остановился по лимиту",
+        for text in ("1 сайт</b><span>подтверждает", 'href="#fact-1"',
                      "Точной цитаты нет</b><span>1 страница по теме", "Проверка прервалась</b><span>вывода нет",
                      "Ни одной страницы не прочитано"):
             self.assertIn(text, html)
+        self.assertNotIn("Искал", html)
         self.assertNotIn("₽", html)
         self.assertEqual(scheme.run_line(report), "Агент сделал 2 запроса, прочитал 2 страницы и нашёл 2 цитаты")
         report["usage"] = {"seconds": 99.3, "rub": 8.02, "claims": {"claim_1": {"model": 28, "search": 4, "read": 2, "rub": 1.77}}}
@@ -228,24 +233,37 @@ class AdapterTests(unittest.TestCase):
         self.assertTrue(scheme.run_line(report).endswith("(1 мин 39 с, около 8 ₽)"))
         self.assertEqual(scheme.run_scheme({"cards": []}) + scheme.run_line({}), "")
 
-    def test_unopened_links_are_ranked_and_marked_as_unread(self):
-        def hit(url, text):
-            return {"url": url, "title": "", "passages": [text]}
+    def test_attempts_count_only_real_searches(self):
+        search, empty = {"steps": [{"operation": "search"}]}, {"steps": []}
+        for verdict, trace, expected in [
+            ("insufficient_data", [search] * 3, "Искал 3 раза, больше попыток не положено</div>"),
+            ("insufficient_data", [search, search, empty], "Искал 2 раза, новых запросов не придумал</div>"),
+            ("supports", [search] * 3, "Искал 3 раза</div>"),
+        ]:
+            html = scheme.run_scheme({"max_rounds": 3, "cards": [{"verdict": verdict, "trace": trace}]})
+            self.assertIn(expected, html)
 
+    def test_quote_against_is_not_lost_in_the_scheme(self):
+        url = "https://ria.ru/1"
+        quote = {"url": url, "stance": "refutes", "covers_conditions": False}
+        card = {"verdict": "insufficient_data", "gap": "missing_direct_evidence", "trace": [{"steps": [
+            {"operation": "read", "url": url, "candidate_id": url, "status": "ok"}]}]}
+        html = scheme.run_scheme({"cards": [card | {"evidence": [{"url": url, "stance": "context"}, quote]}]})
+        self.assertIn("Есть цитата против</b><span>для вывода её не хватило", html)
+        self.assertIn("sv-p-against", html)
+        full = quote | {"stance": "supports", "covers_conditions": True, "direct": False}
+        self.assertIn("Есть только пересказ", scheme.run_scheme({"cards": [card | {"evidence": [full]}]}))
+
+    def test_unopened_links_are_listed_without_guessing(self):
         listed = "https://rbc.ru/1"
-        close = "Общая фраза. Сотрудники, проработавшие полгода не менее трех дней в неделю, получат выплату <i>."
-        card = {"verdict": "insufficient_data", "quote": "Сотрудники получат выплату за полгода, если выходили три дня в неделю",
-                "trace": [{"steps": [{"operation": "search", "query": "site:rbc.ru выплата", "status": "ok", "matched": [listed], "hits": [
-                    hit(listed, close), hit("https://cook.example/1", "Рецепт пирога на неделю"), hit("https://ngs.ru/1", close),
-                    hit("javascript:alert(1)", close)]}]}]}
-        links = scheme.unopened(card)
-        self.assertEqual([url for _, url, _ in links], ["https://ngs.ru/1", "https://cook.example/1"])
-        self.assertEqual(links[1][0], 0)
-        self.assertTrue(links[0][2].startswith("Сотрудники, проработавшие"))
-        html = scheme.run_scheme({"cards": [card]})
-        self.assertIn("Ещё 2 ссылки агент видел в поиске, но не открывал", html)
-        self.assertIn("&lt;i&gt;", html)
-        self.assertNotIn("cook.example", html)
+        hits = [{"url": url, "title": "<i>"} for url in (listed + "#top", "https://ngs.ru/1", "javascript:alert(1)")]
+        card = {"verdict": "insufficient_data", "trace": [{"steps": [
+            {"operation": "search", "status": "ok", "matched": [listed], "hits": hits}]}]}
+        self.assertEqual(scheme.unopened(card), [("https://ngs.ru/1", "<i>")])
+        self.assertIn("Ещё 1 ссылку не открывал", scheme.run_scheme({"cards": [card]}))
+        html = scheme.claim_scheme(card, [])
+        self.assertIn(">ngs.ru</a>", html)
+        self.assertNotIn("<i>", html)
         self.assertNotIn("не открывал", scheme.run_scheme({"cards": [card | {"verdict": "supports"}]}))
 
     def test_reworded_claim_is_shown_only_when_it_differs(self):

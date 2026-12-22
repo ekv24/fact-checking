@@ -146,7 +146,7 @@ def input_screen():
         current, last = runtime.checks()
         action.button("Проверить", type="primary", on_click=start, disabled=disabled or current is not None,
                       width="stretch")
-        st.caption("Около 30 секунд на факт. Запуск платный.")
+        st.caption("Около 30 секунд и 3 ₽ на факт.")
     shared_checks(current, last)
     st.caption("Или откройте готовый пример")
     for column, name in zip(st.columns(3), ("H09", "H02", "D09")):
@@ -225,14 +225,17 @@ def card_details(card, review, best):
             if comment := adapter.plain_comment(item.get("rationale")):
                 agent_note(comment)
     for flag in review["flags"]:
-        if flag["code"] not in ("same_publisher", "read_limit") and (
-                flag["code"] in adapter.TECHNICAL_FLAGS or flag["code"].startswith("source_")):
+        if flag["code"] in ("context_covers", "access_limited", "quote_mismatch"):
             st.caption(flag["message"])
 
 
 def conclusion(card, category):
     """Одна строка о том, почему вывода нет."""
     reason = adapter.card_reason(card)
+    if scheme.retold(card):
+        return "Условия совпали, но это пересказ. Прямого сообщения агент не нашёл."
+    if card.get("gap") == "missing_direct_evidence" and not card.get("evidence"):
+        return ""
     if category == "counterevidence" and card.get("status") != "incomplete" and card.get("gap") != "conflicting_evidence":
         against = [item for item in card["evidence"] if item.get("stance") == "refutes"]
         partial = all(item.get("covers_conditions") is False for item in against)
@@ -255,8 +258,8 @@ def render_card(card, number, span_note):
         st.html(adapter.card_heading(card, number))
         if span_note:
             st.caption(span_note)
-        st.text("Мнения агент не проверяет" if card["kind"] == "opinion"
-                else "Здесь нечего сверить с источниками")
+        st.text("Мнения агент не проверяет." if card["kind"] == "opinion"
+                else "Здесь нечего сверить с источниками.")
         return
     evidence = card.get("evidence") or []
     best = []
@@ -297,8 +300,8 @@ def render_card(card, number, span_note):
             # Общая причина слева уже говорит о неполном совпадении.
             told = card.get("gap") == "missing_direct_evidence" or category == "counterevidence" and stance == "refutes"
             render_evidence(item, f"best_{number}_{index}", comment=len(best) > 1, warn_coverage=not told)
-        if agreed and (site := adapter.single_site(card)):
-            st.caption(f"Все цитаты с одного сайта: {site}" if len(evidence) > 1 else "Нашлась только одна цитата")
+        if agreed and len(scheme.deciding_sites(card)) == 1:
+            st.caption(("Подтверждение" if category == "supports" else "Опровержение") + " нашлось только на одном сайте")
     more = len(evidence) - len(best)
     label = f"Ещё {scheme.counted(more, 'цитата', 'цитаты', 'цитат')} и ход поиска" if more > 0 else "Ход поиска"
     with st.expander(label, key=f"details_{state.report_number}_{number}"):
@@ -308,10 +311,10 @@ def render_card(card, number, span_note):
 def about_check(report, checked_at):
     if picture := drawing(scheme.run_scheme, report):
         with st.container(border=True, key="run"):
-            st.html(f'<h2 class="sv-title">На чём держатся выводы</h2><div class="sv-sub">Каждый квадратик это страница, на неё можно перейти</div>{picture}')
+            st.html(f'<h2 class="sv-title">На чём держатся выводы</h2><div class="sv-sub">Каждый квадратик ведёт на страницу, которую открывал агент</div>{picture}')
     with st.expander("Об этой проверке", key=f"about_{state.report_number}"):
-        st.write("Вывод появляется, только если цитата совпала с фразой целиком: кто, что, когда, сколько. "
-                 "Надёжность сайтов агент не оценивает, откройте ссылку сами.")
+        st.write("Вывод появляется, когда модель решила, что цитата прямо отвечает на фразу и условия совпадают. "
+                 "Она может ошибиться, поэтому сравните цитату с фразой сами. Надёжность сайтов агент не оценивает.")
         hosts = dict.fromkeys(host.strip().lower().removeprefix("www.") for host in state.params.get("hosts", []))
         if hosts:
             st.caption("Сайты поиска: " + ", ".join(hosts))

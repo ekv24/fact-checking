@@ -16,20 +16,20 @@ INSUFFICIENT = {
     "no_readable_candidates": "подходящих материалов не нашлось",
 }
 INCOMPLETE = {
-    "pages_unavailable": "часть найденных страниц не открылась",
+    "pages_unavailable": "ни одна найденная страница не открылась",
     "incomplete_search": "поиск выполнен не полностью",
     "claim_quote_mismatch": "агент не нашёл тезис в тексте новости",
 }
 KINDS = {"opinion": "Мнение автора", "unverifiable": "Непроверяемая фраза"}
 VERDICTS = {"supports": "Подтверждается", "refutes": "Опровергается"}
 CATEGORIES = {
-    "refutes": ("опровергается", "Красный", "#F0C0BA"),
-    "counterevidence": ("есть цитата против", "Оранжевый", "#F6CBAF"),
-    "supports": ("подтверждается", "Зелёный", "#CBE3CE"),
-    "insufficient_data": ("не хватило данных", "Жёлтый", "#F5DF9A"),
-    "incomplete": ("проверка прервалась", "Серый пунктир", "#E3DFD4"),
-    "unchecked": ("не проверялось", "Светло-серый", "#ECE9E1"),
-    "unknown": ("неизвестный результат", "Серый", "#E3DFD4"),
+    "refutes": ("опровергается", "#F0C0BA"),
+    "counterevidence": ("есть цитата против", "#F6CBAF"),
+    "supports": ("подтверждается", "#CBE3CE"),
+    "insufficient_data": ("не хватило данных", "#F5DF9A"),
+    "incomplete": ("проверка прервалась", "#E3DFD4"),
+    "unchecked": ("не проверялось", "#ECE9E1"),
+    "unknown": ("неизвестный результат", "#E3DFD4"),
 }
 STEPS = {
     "ok": "Выполнено", "empty": "Ничего не найдено",
@@ -198,12 +198,11 @@ def step_label(step):
 
 
 def comment_text(value):
-    """Модель обрывает комментарий на 300 знаках, поэтому показываем только целые предложения."""
+    """Комментарий модели ограничен 300 знаками. Обрыв показываем многоточием, чтобы не потерять оговорку."""
     value = value.strip()
     if len(value) < 299 or value[-1] in ".!?…»)":
         return value
-    end = max(value.rfind(mark) for mark in (". ", "! ", "? "))
-    return value[:end + 1] if end > 0 else value + "…"
+    return value.rsplit(" ", 1)[0].rstrip(" (,;:—–-") + "…"
 
 
 INK = {"refutes": "#A32B2B", "counterevidence": "#A3480C", "supports": "#2B6A43", "insufficient_data": "#7A5A00"}
@@ -225,7 +224,7 @@ def summary_line(cards):
     """Итог и расшифровка цветов в одной строке."""
     counts = Counter(card_category(card) for card in cards)
     rows = [(color, "1px dashed currentColor" if key == "incomplete" else "1px solid transparent", label, counts[key])
-            for key, (label, _, color) in CATEGORIES.items() if counts[key]]
+            for key, (label, color) in CATEGORIES.items() if counts[key]]
     interrupted = sum(card.get("status") == "incomplete" for card in cards)
     if interrupted > counts["incomplete"]:
         rows.append(("transparent", "1px dashed currentColor", "всего прервано", interrupted))
@@ -235,27 +234,19 @@ def summary_line(cards):
 
 
 TERMS = {"слот": "условие", "слота": "условия", "слоту": "условию", "слотом": "условием", "слоте": "условии",
-         "слоты": "условия", "слотов": "условий", "слотам": "условиям", "слотами": "условиями", "слотах": "условиях",
-         "context": "«по теме»", "supports": "«за»", "refutes": "«против»", "covers_conditions": "«покрывает условия»"}
+         "слоты": "условия", "слотов": "условий", "слотам": "условиям", "слотами": "условиями", "слотах": "условиях"}
 
 
 def plain_comment(value):
-    """Комментарий агента без служебных терминов и внутренних номеров документов D1, D2. Смысл не сокращаем."""
-    verdict = r"статус\s*[—–-]\s*(?:context|supports|refutes)\b"
-    text = re.sub(rf"(?<=[.!?])\s+Поскольку [^.!?]*, {verdict}\.?|,?\s*{verdict}", "", comment_text(value or ""), flags=re.I)
+    """Комментарий агента: «слот» заменён на «условие», «документ D2» на «документ 2», служебный «статус — context» убран."""
+    status = r"статус\s*[—–-]\s*(?:context|supports|refutes)\b"
+    value = re.sub(rf"(?<=[.!?])\s+Поскольку [^.!?]*, {status}\.?|,?\s*{status}", "", comment_text(value or ""), flags=re.I)
     text = re.sub(r"\b(?:" + "|".join(TERMS) + r")\b", lambda m: TERMS[m[0].lower()].capitalize() if m[0][0].isupper()
-                  else TERMS[m[0].lower()], text, flags=re.I)
-    return re.sub(r"\b([Дд]окумент\w*\s+)?D(\d+)\b", lambda m: (m[1] or "документ ") + m[2], text)
+                  else TERMS[m[0].lower()], value, flags=re.I)
+    return re.sub(r"\b(документ\w*\s+)D(\d+)\b", r"\1\2", text, flags=re.I)
 
 
-def single_site(card):
-    """Сайт, если все цитаты в пользу вывода взяты с него одного."""
-    hosts = {urlsplit(item["url"]).hostname.removeprefix("www.") for item in card.get("evidence") or []
-             if item.get("stance") == card.get("verdict") and source_url(item.get("url"))}
-    return hosts.pop() if len(hosts) == 1 else None
-
-
-# Заметки о работе поиска. Читателю новости они не помогают, поэтому показаны в блоке «Как искал агент».
+# Заметки о работе поиска. Читателю новости они не помогают, поэтому показаны в раскрытой карточке.
 TECHNICAL_FLAGS = {"context_covers", "access_limited", "same_publisher", "read_limit", "round_limit", "quote_mismatch"}
 
 
@@ -292,7 +283,7 @@ def news_highlights(text, cards):
     for start, end, number, card in sorted(marks):
         body.append(escape(text[cursor:start]))
         category = card_category(card)
-        color = CATEGORIES[category][2]
+        color = CATEGORIES[category][1]
         border = "; outline: 1px dashed currentColor" if card.get("status") == "incomplete" else ""
         phrase, last = re.match(r"(.*\s)?(\S*\s*)$", text[start:end], re.S).groups()
         style = f"background-color: {color}; color: inherit; padding: .1rem 0; box-decoration-break: clone{border}"

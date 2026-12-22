@@ -105,7 +105,7 @@ class ScreenTests(ScreenCase):
                     trace=[dict(round=1, steps=[step])])
         self.open_report([card], text=news)
         self.assertTrue(any("Это не опровергает тезис" in t for t in self.cards()[0].values("caption")))
-        self.assertTrue(any("tass.ru" in t.value for t in self.cards()[0].details.caption))
+        self.assertFalse(any("tass.ru" in t.value for t in self.cards()[0].details.caption))
         self.assertIn("Не хватило данных", self.cards()[0].heading)
         self.submit.assert_not_called()
 
@@ -183,7 +183,7 @@ class ScreenTests(ScreenCase):
         fact, opinion = self.cards()
         self.assertEqual(fact.details.label, "Ещё 2 цитаты и ход поиска")
         self.assertIsNone(opinion.details)
-        self.assertEqual(opinion.values("text"), ["Мнения агент не проверяет"])
+        self.assertEqual(opinion.values("text"), ["Мнения агент не проверяет."])
 
     def test_missing_keys_and_empty_input(self):
         self.login()
@@ -299,18 +299,26 @@ class ScreenTests(ScreenCase):
         self.open_report([{"kind": "fact"}], hosts=["www.example.test", "example.test", "second.test"])
         about = self.app.expander[-1]
         self.assertIn("Сайты поиска: example.test, second.test", [c.value for c in about.caption])
-        self.assertTrue(any("кто, что, когда, сколько" in m.value for m in about.markdown))
+        self.assertTrue(any("Она может ошибиться" in m.value for m in about.markdown))
 
     def test_one_site_note_counts_real_sites(self):
         def quote(url):
             return {"stance": "supports", "direct": url.endswith("1"), "covers_conditions": True, "quote": "ц", "url": url}
 
-        for urls, notes in [(("https://rbc.ru/1", "https://www.rbc.ru/2"), ["Все цитаты с одного сайта: rbc.ru"]),
+        for urls, notes in [(("https://rbc.ru/1", "https://www.rbc.ru/2"), ["Подтверждение нашлось только на одном сайте"]),
                             (("https://rbc.ru/1", "https://ria.ru/2"), []),
-                            (("https://rbc.ru/1",), ["Нашлась только одна цитата"])]:
+                            (("https://rbc.ru/1",), ["Подтверждение нашлось только на одном сайте"])]:
             self.open_report([{"kind": "fact", "status": "completed", "verdict": "supports",
                                "quote": "новость", "span": [0, 7], "evidence": [quote(url) for url in urls]}])
             self.assertEqual(self.cards()[0].values("caption"), notes)
+
+    def test_reason_matches_what_was_found(self):
+        card = {"kind": "fact", "status": "completed", "verdict": "insufficient_data", "gap": "missing_direct_evidence"}
+        self.open_report([card, card | {"evidence": [
+            {"stance": "supports", "direct": False, "covers_conditions": True, "quote": "ц", "url": "https://ria.ru/1"}]}])
+        empty, retold = self.cards()
+        self.assertEqual(empty.values("text"), ["Агент не нашёл цитат"])
+        self.assertIn("Условия совпали, но это пересказ. Прямого сообщения агент не нашёл.", retold.values("text"))
 
     def test_conflict_shows_what_sources_say(self):
         self.open_report([{"kind": "fact", "verdict": "insufficient_data", "gap": "conflicting_evidence", "evidence": [
@@ -325,7 +333,7 @@ class ScreenTests(ScreenCase):
         self.assertTrue(self.app.info)
         cards = self.cards()
         self.assertTrue(all(card.details is None for card in cards))
-        self.assertIn("Здесь нечего сверить с источниками", cards[0].values("text"))
+        self.assertIn("Здесь нечего сверить с источниками.", cards[0].values("text"))
         self.assertEqual(cards[1].values("caption"), ["Фраза не подсвечена в тексте: пересекается с фразой 1"])
         self.assertEqual(cards[2].values("caption"), ["Фраза не найдена в тексте новости"])
         self.open_report([card | {"kind": "fact", "quote": "нет"}])
@@ -357,7 +365,7 @@ class ScreenTests(ScreenCase):
         item = {"url": "https://www." + path + "?query=ignored", "published_at": "2025-10-23T22:30:00Z",
                 "rationale": rationale}
         self.open_report([{"kind": "fact", "evidence": [item, dict(item)]}])
-        comment = "Агент: Документ 1 указывает, что в документ 2 сказано иначе."
+        comment = "Агент: Документ 1 указывает, что в D2 сказано иначе.…"
         card, = self.cards()
         self.assertTrue(any(comment in h for h in card.values("html")))
         links = [node.proto for node in self.app.get("link_button")]
