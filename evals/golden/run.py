@@ -11,6 +11,7 @@ import asyncio
 import csv
 import json
 import os
+import sys
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -54,16 +55,27 @@ async def run_agent(tasks, out_dir, with_telegram):
 
 
 def score(tasks, out_dir, report_dir):
-    rows, extra, missing = [], 0, 0
+    rows, extra, missing_ids = [], 0, []
+    saved_rows = []
     for task in tasks:
         path = out_dir / f"{task.id}.json"
-        if not path.exists():
-            missing += 1
-            continue
-        task_rows, task_extra = score_task(task, json.loads(path.read_text(encoding="utf-8")))
+        if path.is_file():
+            output = json.loads(path.read_text(encoding="utf-8"))
+            if not isinstance(output, dict) or not isinstance(output.get("cards"), list):
+                raise ValueError(f"Некорректный отчёт агента: {path}")
+            task_rows, task_extra = score_task(task, output)
+            saved_rows.extend(task_rows)
+        else:
+            # Count every reference claim, even when the whole response is absent.
+            missing_ids.append(task.id)
+            task_rows, task_extra = score_task(task, {"cards": []})
         rows += task_rows
         extra += task_extra
-    metrics = dict(summarize(rows, extra), tasks_scored=len(tasks) - missing, tasks_without_run=missing)
+    metrics = dict(summarize(rows, extra), tasks_selected=len(tasks),
+                   tasks_scored=len(tasks) - len(missing_ids), tasks_without_run=len(missing_ids),
+                   missing_ids=missing_ids, coverage="partial" if missing_ids else "complete")
+    if missing_ids and saved_rows:
+        metrics["saved_only"] = summarize(saved_rows, extra)
     report_dir.mkdir(parents=True, exist_ok=True)
     (report_dir / "metrics.json").write_text(json.dumps(metrics, ensure_ascii=False, indent=2) + "\n",
                                              encoding="utf-8")
@@ -93,12 +105,16 @@ def main():
     if args.score_only and not any((out_dir / f"{t.id}.json").exists() for t in tasks):
         parser.error("Для выбранных заданий нет сохранённых ответов.")
     if not args.score_only:
-        required = ("NEURALDEEP_API_KEY", "YANDEX_API_KEY", "YANDEX_FOLDER_ID")
+        required = ("NEURALDEEP_API_KEY", "YANDEX_API_KEY")
         missing = [k for k in required if not os.getenv(k)]
         if missing:
             parser.error("Отсутствуют настройки для живого прогона: " + ", ".join(missing))
         asyncio.run(run_agent(tasks, out_dir, args.with_telegram))
-    print(json.dumps(score(tasks, out_dir, REPORTS / args.name), ensure_ascii=False, indent=2))
+    metrics = score(tasks, out_dir, REPORTS / args.name)
+    if metrics["tasks_without_run"]:
+        print(f"Неполный прогон. Получено {metrics['tasks_scored']} из {len(tasks)} ответов. "
+              "В основных метриках пропуски учтены как ошибки.", file=sys.stderr)
+    print(json.dumps(metrics, ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":
