@@ -1,5 +1,7 @@
 # Golden dataset v2 для фактчекинг-агента ИТМО
 
+Исторический отчёт о сборке 10 декабря. Более поздние [результаты веб-прогона и базовые метрики](../../../research/golden-release.md) и [разбор 62 тезисов](review/README.md) опубликованы отдельно.
+
 **10 декабря 2026 года.** Выпуск содержит 300 заданий и 305 размеченных тезисов. Полный набор предназначен для диагностики извлечения, классификации и вердикта на конкретных примерах. Для живого поиска с реестром агента подготовлен файл `data/golden/v2/live.jsonl` с 255 заданиями. Независимая ручная проверка ожидает участников команды.
 
 ## Что уже сделал Константин
@@ -47,7 +49,7 @@ Codex отобрал фрагменты, сопоставил формулиро
 ```powershell
 py -3.12 -m venv .venv
 $env:PYTHONUTF8 = "1"
-.\.venv\Scripts\python -m pip install -r requirements-eval.lock
+.\.venv\Scripts\python -m pip install -r data/golden/v2/requirements-eval.lock
 .\.venv\Scripts\python -m golden.release
 .\.venv\Scripts\python -m unittest discover -s tests -p test_golden.py
 .\.venv\Scripts\python -m evals.golden.offline

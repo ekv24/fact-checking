@@ -74,7 +74,7 @@ def build():
         if review[bucket]:
             queues.append(bucket)
     with (DATA / "review_60.template.csv").open("w", newline="", encoding="utf-8-sig") as file:
-        writer = csv.DictWriter(file, fieldnames=chosen[0])
+        writer = csv.DictWriter(file, fieldnames=chosen[0], lineterminator="\n")
         writer.writeheader()
         writer.writerows(chosen)
     registry = json.loads(Path("data/sources/registry.json").read_text(encoding="utf-8"))
