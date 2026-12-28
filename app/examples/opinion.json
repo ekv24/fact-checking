@@ -1,0 +1,60 @@
+{
+  "id": "opinion",
+  "title": "Мнение автора",
+  "input_text": "Хан Ган заслужила Нобелевскую премию по литературе 2024 года больше всех остальных кандидатов.",
+  "published_at": null,
+  "source": "Golden v2 / live test / pv2_077",
+  "output": {
+    "as_of": "2026-12-28T11:23:59.548832+00:00",
+    "status": "completed",
+    "cards": [
+      {
+        "claim_id": "claim_1",
+        "quote": "Хан Ган заслужила Нобелевскую премию по литературе 2024 года больше всех остальных кандидатов.",
+        "text": "Хан Ган заслужила Нобелевскую премию по литературе 2024 года больше всех остальных кандидатов.",
+        "kind": "opinion",
+        "slots": [
+          "субъект: Хан Ган",
+          "событие: получение Нобелевской премии по литературе",
+          "год: 2024",
+          "сравнение: больше всех остальных кандидатов"
+        ],
+        "span": [
+          0,
+          94
+        ],
+        "status": "completed",
+        "verdict": null,
+        "confidence": null,
+        "confidence_reason": null,
+        "gap": null,
+        "method": null,
+        "evidence": [],
+        "trace": [],
+        "diagnostics": {
+          "level": "none",
+          "flags": [],
+          "sources": []
+        }
+      }
+    ],
+    "max_rounds": 3,
+    "search_branches": [
+      "yandex"
+    ],
+    "elapsed_ms": 2379
+  },
+  "model_calls": 1,
+  "hosts": [
+    "cbr.ru",
+    "www.cbr.ru",
+    "rosstat.gov.ru",
+    "government.ru",
+    "tass.ru",
+    "ria.ru",
+    "interfax.ru",
+    "www.rbc.ru",
+    "www.kommersant.ru",
+    "www.vedomosti.ru"
+  ]
+}

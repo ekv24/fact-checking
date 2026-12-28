@@ -69,7 +69,7 @@ class ScreenCase(unittest.TestCase):
 
     def open_report(self, cards, *, status="completed", text="новость", hosts=()):
         if self.app.text_input:
-            self.open_example("Инфляция в 2024 и 2025")
+            self.open_example("Ключевая ставка")
         state = self.app.session_state
         state.report = {"status": status, "cards": cards}
         state.example, state.report_text, state.params = None, text, {"hosts": list(hosts)}
@@ -140,9 +140,9 @@ class ScreenTests(ScreenCase):
         self.login()
         self.app.text_area[0].set_value("Черновик").run()
         examples = [
-            ("Инфляция в 2024 и 2025", "H09", "Есть цитата против: 1 · Подтверждается: 1"),
-            ("Рост цен за месяц", "H02", "Есть цитата против: 1"),
-            ("Прогноз ЦБ и мнение автора", "D09", "Подтверждается: 1 · Не проверялось: 1"),
+            ("Ключевая ставка", "rate", "Опровергается: 1"),
+            ("Памятная монета", "coin", "Подтверждается: 2"),
+            ("Мнение автора", "opinion", "Не проверялось: 1"),
         ]
         for title, name, summary in examples:
             self.click(title)
@@ -158,32 +158,48 @@ class ScreenTests(ScreenCase):
             self.assertEqual(self.app.text_area[0].value, "Черновик")
         self.submit.assert_not_called()
 
-    def test_example_with_counterevidence_and_support(self):
-        self.open_example("Инфляция в 2024 и 2025")
-        first, second = self.cards()
-        self.assertIn("<span>Есть цитата против</span>", second.heading)
-        news = [e.proto.body for e in self.app.get("html") if "<mark " in e.proto.body]
-        self.assertIn("Годом ранее этот показатель был ниже 6%.&nbsp;2", re.sub(r"<[^>]+>", "", news[0]))
-        self.assertEqual(first.details.label, "Ещё 1 цитата и ход поиска")
-        self.assertEqual(first.values("text"), [])
-        self.assertEqual(first.values("caption"), [])
-        self.assertIn("В декабре 2024 года", " ".join(self.texts(second.details)))
-        self.assertIn("Цитата против", second.values("caption"))
-        self.assertEqual(second.details.label, "Ход поиска")
-
-    def test_example_with_partial_coverage(self):
-        self.open_example("Рост цен за месяц")
+    def test_example_with_refutation(self):
+        self.open_example("Ключевая ставка")
         card, = self.cards()
-        self.assertIn("Источник говорит другое, но условия совпали не полностью. Проверьте сами.", card.values("text"))
-        self.assertEqual(card.details.label, "Ещё 1 цитата и ход поиска")
-        self.assertIn("цитата по теме, совпало не всё", card.scheme())
+        self.assertIn("<span>Опровергается</span>", card.heading)
+        self.assertNotIn("Цитата против", card.values("caption"))
+        self.assertIn("Что искал", card.scheme())
+        self.assertIn("Что прочитал", card.scheme())
+        self.assertTrue(self.app.get("link_button"))
+
+    def test_partial_counterevidence_is_not_a_refutation(self):
+        first = "Цены выросли."
+        second = "Годом ранее рост был ниже 6%."
+        text = f"{first} {second}"
+        self.open_report([
+            dict(kind="fact", quote=first, span=[0, len(first)], verdict="supports", evidence=[
+                dict(stance="supports", quote="Цены выросли.", direct=True, covers_conditions=True,
+                     url="https://cbr.ru/1"),
+                dict(stance="supports", quote="Зафиксирован рост цен.", covers_conditions=True,
+                     url="https://ria.ru/1")]),
+            dict(kind="fact", quote=second, span=[len(first) + 1, len(text)], verdict="insufficient_data",
+                 text="В декабре 2024 года цены увеличились менее чем на 6%.", gap="missing_direct_evidence",
+                 evidence=[dict(stance="context", quote="Рост цен.", covers_conditions=False, url="https://ria.ru/2"),
+                           dict(stance="refutes", quote="Годовая инфляция 9,52%.", covers_conditions=False,
+                                url="https://cbr.ru/2")]),
+        ], text=text)
+        confirmed, partial = self.cards()
+        self.assertEqual(self.summary(), "Есть цитата против: 1 · Подтверждается: 1")
+        self.assertEqual(confirmed.values("text"), [])
+        self.assertEqual(confirmed.values("caption"), [])
+        self.assertIn("В декабре 2024 года", " ".join(self.texts(partial.details)))
+        self.assertIn("Цитата против", partial.values("caption"))
+        self.assertIn("Источник говорит другое, но условия совпали не полностью. Проверьте сами.", partial.values("text"))
+        self.assertEqual(partial.details.label, "Ещё 1 цитата и ход поиска")
+        self.assertIn("цитата по теме, совпало не всё", partial.scheme())
 
     def test_example_with_opinion(self):
-        self.open_example("Прогноз ЦБ и мнение автора")
-        fact, opinion = self.cards()
-        self.assertEqual(fact.details.label, "Ещё 2 цитаты и ход поиска")
+        self.open_example("Мнение автора")
+        opinion, = self.cards()
+        self.assertIn("Мнение автора", opinion.heading)
         self.assertIsNone(opinion.details)
         self.assertEqual(opinion.values("text"), ["Мнения агент не проверяет."])
+        self.assertFalse(self.app.get("link_button"))
 
     def test_missing_keys_and_empty_input(self):
         self.login()
@@ -211,7 +227,7 @@ class ScreenTests(ScreenCase):
             self.login()
             self.assertTrue(next(b for b in self.app.button if b.label == "Проверить").disabled)
             self.assertTrue(any("WEB_HOSTS" in t.value for t in self.app.info))
-            self.click("Инфляция в 2024 и 2025")
+            self.click("Ключевая ставка")
             self.submit.assert_not_called()
 
     def test_partial_report_keeps_evidence(self):
@@ -373,9 +389,10 @@ class ScreenTests(ScreenCase):
         self.assertEqual({link.url for link in links}, {item["url"]})
 
     def test_card_error_is_local_and_logged(self):
-        self.login()
+        self.open_example("Ключевая ставка")
+        self.app.session_state.report = {"status": "completed", "cards": [{"kind": "fact"}, {"kind": "fact"}]}
         with patch.object(adapter, "card_label", side_effect=[RuntimeError("private"), "Вторая карточка"]):
-            self.click("Инфляция в 2024 и 2025")
+            self.app.run()
         self.assertEqual(self.app.error[0].value, "1. Карточку не удалось показать")
         self.assertTrue(any("Вторая карточка" in h.proto.body for h in self.app.get("html")))
         self.assertTrue(self.app.get("download_button"))

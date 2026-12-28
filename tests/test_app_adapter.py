@@ -306,22 +306,28 @@ class AdapterTests(unittest.TestCase):
         self.assertEqual(marks[1], marks[7])
 
     def test_saved_examples(self):
-        def read(name):
-            path = Path(__file__).resolve().parents[1] / "app" / "examples" / f"{name}.json"
-            return json.loads(path.read_text(encoding="utf-8"))
-
-        example = read("H09")
-        card = example["output"]["cards"][1]
-        self.assertEqual(card["span"], [53, 93])
-        self.assertEqual(example["input_text"][53:93], card["quote"])
-        html = adapter.news_highlights(example["input_text"], example["output"]["cards"])[0]
-        self.assertIn(f'{card["quote"]}&nbsp;2', re.sub(r"<[^>]+>", "", html))
-        self.assertIn("9,52%", card["evidence"][0]["quote"])
-        self.assertEqual(adapter.card_category(card), "counterevidence")
-        card = read("H02")["output"]["cards"][0]
-        self.assertEqual([(e["stance"], e["covers_conditions"]) for e in card["evidence"]],
-                         [("context", False), ("refutes", False)])
-        self.assertEqual(adapter.card_label(read("D09")["output"]["cards"][1]), "Мнение автора")
+        folder = Path(__file__).resolve().parents[1] / "app" / "examples"
+        for name in ("rate", "coin", "opinion"):
+            with self.subTest(name=name):
+                data = json.loads((folder / f"{name}.json").read_text(encoding="utf-8"))
+                report = data["output"]
+                self.assertEqual(report["status"], "completed")
+                self.assertNotIn("langfuse_trace_id", report)
+                html, omitted = adapter.news_highlights(data["input_text"], report["cards"])
+                self.assertFalse(omitted)
+                for number, card in enumerate(report["cards"], 1):
+                    self.assertIn(f'{card["quote"]}&nbsp;{number}', re.sub(r"<[^>]+>", "", html))
+                    if card["kind"] == "opinion":
+                        self.assertFalse(card["trace"])
+                        self.assertIsNone(card["verdict"])
+                        continue
+                    best = adapter.best_evidence(card)
+                    self.assertEqual(best["stance"], card["verdict"])
+                    self.assertTrue(best["direct"] and best["covers_conditions"])
+                    self.assertTrue(adapter.source_url(best["url"]))
+                    self.assertTrue(scheme.path(card)["searches"])
+                    for step in scheme.path(card)["reads"]:
+                        self.assertNotIn("excerpt_text", step)
 
     def test_input_validation(self):
         self.assertEqual(adapter.normalize("a\rb\r\nc"), "a\nb\nc")

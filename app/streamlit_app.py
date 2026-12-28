@@ -132,7 +132,7 @@ def input_screen():
     state.setdefault("date", date.fromisoformat(state.published_at) if state.published_at else None)
     with st.container(border=True, key="form"):
         st.text_area("Текст новости", key="draft", height=200, on_change=clear_error,
-                     placeholder="Например: Банк России 24 октября 2025 года снизил ключевую ставку до 16,5%.")
+                     placeholder="Например, 27 ноября 2026 года Банк России выпустил монету «Энергетик».")
         if state.error:
             st.error(state.error)
         length = len(adapter.normalize(state.draft))
@@ -145,8 +145,8 @@ def input_screen():
         action.button("Проверить", type="primary", on_click=start, disabled=disabled or current is not None,
                       width="stretch")
     shared_checks(current, last)
-    st.caption("Или откройте готовый пример")
-    for column, name in zip(st.columns(3), ("H09", "H02", "D09")):
+    st.caption("Готовые примеры открываются бесплатно")
+    for column, name in zip(st.columns(3), ("rate", "coin", "opinion")):
         data = json.loads((EXAMPLES / f"{name}.json").read_text(encoding="utf-8"))
         column.button(data["title"], on_click=open_example, args=(data,), width="stretch")
 
@@ -317,6 +317,8 @@ def about_check(report, checked_at):
             st.caption("Сайты поиска: " + ", ".join(hosts))
         published = adapter.format_date(state.report_date, "%d.%m.%Y", fallback="не указана")
         st.caption(f"Проверено {checked_at}. Дата публикации: {published}.")
+        if state.example:
+            st.caption("Пример из тестового набора. В файле сохранены запросы, ссылки и цитаты без фрагментов выдачи.")
         filename = state.example or state.params.get("run_id", "report")
         st.download_button("Скачать отчёт (JSON)", json.dumps(report, ensure_ascii=False, indent=2),
                            file_name=f"{filename}.json", mime="application/json", on_click="ignore")
