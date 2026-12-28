@@ -45,7 +45,7 @@ uv pip install -r requirements-ui.txt
 - [Рассмотренные источники](research/sources.md).
 - [Требования курса, критерии оценки и дедлайны](docs/project-context.md).
 - [Материалы первого чекпоинта](docs/checkpoints/01-idea-and-data.md).
-- [Предварительная архитектура](docs/architecture.md).
+- [Архитектура: как работает сейчас и каким был первоначальный план](docs/architecture.md).
 - [Оценка промптов новостного агента по этапам и примерам](reports/prompt-eval/index.html).
 
 ## Запуск новостного агента
