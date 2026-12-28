@@ -29,6 +29,9 @@ uv pip install -r requirements-ui.txt
 
 ## С чего начать
 
+- [Golden v2 — 300 заданий, результаты и воспроизведение](research/golden-release.md).
+- [Проверка 62 тезисов и бланк для независимой разметки](data/golden/v2/review/README.md).
+
 - [Сравнение правил опровержения и лимитов поиска](research/golden-v2-evaluation.md#сравнение-правил-опровержения) и [30 заданий для проверки](data/golden/v2/README.md).
 - [Оценка Golden v2 по этапам, покрытие разметки и команды запуска](research/golden-v2-evaluation.md).
 - [Локальный Langfuse для просмотра запросов, выдачи, чтения страниц и вердиктов](infra/langfuse/README.md).
