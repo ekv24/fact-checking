@@ -1,3 +1,4 @@
+import asyncio
 from hashlib import sha256
 import json
 
@@ -10,10 +11,15 @@ from .contracts import Critique, EvidenceBatch
 
 MODEL = "qwen3.8-27b-noreason"
 CHAT_URL = "https://api.neuraldeep.ru/v1/chat/completions"
+RETRY_PAUSES = (1, 3)
 
 
 class StageError(Exception):
     """Краткая ошибка для журнала, без содержимого запроса или ключей."""
+
+
+class TemporaryError(StageError):
+    """Сбой, после которого запрос стоит повторить."""
 
 
 class NeuralDeep:
@@ -50,6 +56,14 @@ class NeuralDeep:
         return result.model_copy(deep=True)
 
     async def _request(self, schema, payload):
+        for pause in RETRY_PAUSES:
+            try:
+                return await self._send(schema, payload)
+            except TemporaryError:
+                await asyncio.sleep(pause)
+        return await self._send(schema, payload)
+
+    async def _send(self, schema, payload):
         # Only an actual network invocation gets a generation and usage.
         with observe(schema.__name__, payload["messages"], "generation", model=MODEL,
                      model_parameters={"temperature": payload["temperature"], "max_tokens": payload["max_tokens"]}) as gen:
@@ -69,8 +83,13 @@ class NeuralDeep:
                 gen.update(output=parsed.model_dump())
                 return parsed
             except httpx.HTTPStatusError as exc:
-                raise StageError(f"neuraldeep_http_{exc.response.status_code}") from exc
-            except httpx.RequestError as exc:
+                status = exc.response.status_code
+                error = TemporaryError if status == 429 or status >= 500 else StageError
+                raise error(f"neuraldeep_http_{status}") from exc
+            except httpx.ReadTimeout as exc:
+                # Модель уже молчала 90 секунд, повторы могут съесть всё время проверки.
                 raise StageError("neuraldeep_connection_error") from exc
+            except httpx.RequestError as exc:
+                raise TemporaryError("neuraldeep_connection_error") from exc
             except (AttributeError, KeyError, IndexError, ValueError, TypeError) as exc:
-                raise StageError("neuraldeep_invalid_output") from exc
+                raise TemporaryError("neuraldeep_invalid_output") from exc
