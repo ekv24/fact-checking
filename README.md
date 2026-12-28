@@ -41,14 +41,15 @@ uv pip install -r requirements-ui.txt
 
 - [Егор Козлов](https://github.com/ekv24/fact-checking/pull/11) переработал интерфейс и отчёт с цитатами, добавил повторы запросов при временных сбоях.
 - [Тимур (Timurizi)](https://github.com/ekv24/fact-checking/pull/9) реализовал агента и поиск, исправил проверку опровержений, добавил оценку этапов и трассировку в Langfuse.
-- [Константин Бурмистров](https://github.com/ekv24/fact-checking/pull/6) собрал пилот из 80 тезисов, реестр источников и выборку для проверки 62 тезисов.
-- [v3ltro](https://github.com/ekv24/fact-checking/pull/12) подготовил выпуск Golden v2 из 300 заданий, воспроизводимую сборку и пересчёт метрик.
+- [Константин Бурмистров](https://github.com/ekv24/fact-checking/pull/6) собрал пилот из 80 тезисов, реестр источников и выборку для проверки 62 тезисов. Вручную проверил 10 тезисов.
+- [v3ltro](https://github.com/ekv24/fact-checking/pull/12) подготовил выпуск Golden v2 из 300 заданий, воспроизводимую сборку и пересчёт метрик. Вручную проверил ещё 10 тезисов.
 
 ## С чего начать
 
-- [Отчёт к третьему чекпоинту](docs/checkpoints/03-readiness.md) и [черновик слайдов](docs/checkpoints/03-slides.md).
+- [Отчёт к третьему чекпоинту](docs/checkpoints/03-readiness.md) ([PDF](docs/checkpoints/03-readiness.pdf)) и [черновик слайдов](docs/checkpoints/03-slides.md).
 - [Golden v2 — 300 заданий, результаты и воспроизведение](research/golden-release.md).
-- [Проверка 62 тезисов и бланк для независимой разметки](data/golden/v2/review/README.md).
+- [Ручная проверка 20 тезисов и разбор трёх расхождений](data/golden/v2/review/human-review-20.md).
+- [Проверка 62 тезисов с помощью ИИ и бланк для разметки](data/golden/v2/review/README.md).
 - [Сравнение правил опровержения и лимитов поиска](research/golden-v2-evaluation.md#сравнение-правил-опровержения) и [30 заданий для проверки](data/golden/v2/README.md).
 - [Оценка Golden v2 по этапам, покрытие разметки и команды запуска](research/golden-v2-evaluation.md).
 - [Локальный Langfuse для просмотра запросов, выдачи, чтения страниц и вердиктов](infra/langfuse/README.md).
