@@ -1,7 +1,7 @@
 import asyncio
 import json
 import unittest
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, patch
 
 import httpx
 
@@ -16,6 +16,9 @@ def response(content, status=200):
 
 class LLMCacheTests(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
+        pauses = patch("fact_agent.llm.RETRY_PAUSES", (0, 0))
+        pauses.start()
+        self.addCleanup(pauses.stop)
         self.http = AsyncMock(spec=httpx.AsyncClient)
         self.http.post.return_value = response({"claims": []})
         self.client = NeuralDeep(self.http, "test-key", cache_size=2)
@@ -64,13 +67,33 @@ class LLMCacheTests(unittest.IsolatedAsyncioTestCase):
         await self.client.ask(Extraction, "extract", {})
         self.http.post.assert_awaited_once()
 
-    async def test_failure_and_invalid_structured_output_can_be_retried(self):
+    async def test_temporary_failures_are_repeated_within_one_call(self):
         self.http.post.side_effect = [
             response({}, status=503), response({"wrong_field": []}), response({"claims": []}),
         ]
-        for code in ["neuraldeep_http_503", "neuraldeep_invalid_output"]:
-            with self.assertRaisesRegex(StageError, code):
-                await self.client.ask(Extraction, "extract", {})
         await self.client.ask(Extraction, "extract", {})
         await self.client.ask(Extraction, "extract", {})
         self.assertEqual(self.http.post.await_count, 3)
+
+    async def test_third_failure_is_reported_and_not_cached(self):
+        for failure, code in [(response({}, status=429), "neuraldeep_http_429"),
+                              (response({"wrong_field": []}), "neuraldeep_invalid_output"),
+                              (httpx.ConnectError("down"), "neuraldeep_connection_error")]:
+            with self.subTest(code=code):
+                self.http.post.reset_mock()
+                self.http.post.side_effect = [failure] * 3 + [response({"claims": []})]
+                with self.assertRaisesRegex(StageError, code):
+                    await self.client.ask(Extraction, code, {})
+                self.assertEqual(self.http.post.await_count, 3)
+                await self.client.ask(Extraction, code, {})
+                self.assertEqual(self.http.post.await_count, 4)
+
+    async def test_rejected_key_and_long_silence_are_not_repeated(self):
+        for failure, code in [(response({}, status=403), "neuraldeep_http_403"),
+                              (httpx.ReadTimeout("slow"), "neuraldeep_connection_error")]:
+            with self.subTest(code=code):
+                self.http.post.reset_mock()
+                self.http.post.side_effect = [failure]
+                with self.assertRaisesRegex(StageError, code):
+                    await self.client.ask(Extraction, code, {})
+                self.http.post.assert_awaited_once()
