@@ -1,0 +1,421 @@
+{
+  "tasks": {
+    "selected": 96,
+    "scored": 96,
+    "missing_ids": [],
+    "status": {
+      "completed": 91,
+      "partial": 2,
+      "incomplete": 3
+    }
+  },
+  "extraction": {
+    "claims": 98,
+    "cards": 116,
+    "extra": 18,
+    "missing": 0,
+    "exact_span": {
+      "precision": {
+        "n": 78,
+        "total": 116,
+        "rate": 0.67241
+      },
+      "recall": {
+        "n": 78,
+        "total": 98,
+        "rate": 0.79592
+      },
+      "f1": 0.72897
+    },
+    "any_overlap": {
+      "precision": {
+        "n": 98,
+        "total": 116,
+        "rate": 0.84483
+      },
+      "recall": {
+        "n": 98,
+        "total": 98,
+        "rate": 1.0
+      },
+      "f1": 0.91589
+    }
+  },
+  "kind": {
+    "accuracy": {
+      "n": 94,
+      "total": 98,
+      "rate": 0.95918
+    },
+    "macro_f1": 0.67298,
+    "by_label": {
+      "fact": {
+        "precision": {
+          "n": 89,
+          "total": 106,
+          "rate": 0.83962
+        },
+        "recall": {
+          "n": 89,
+          "total": 91,
+          "rate": 0.97802
+        },
+        "f1": 0.90355
+      },
+      "opinion": {
+        "precision": {
+          "n": 4,
+          "total": 9,
+          "rate": 0.44444
+        },
+        "recall": {
+          "n": 4,
+          "total": 4,
+          "rate": 1.0
+        },
+        "f1": 0.61538
+      },
+      "unverifiable": {
+        "precision": {
+          "n": 1,
+          "total": 1,
+          "rate": 1.0
+        },
+        "recall": {
+          "n": 1,
+          "total": 3,
+          "rate": 0.33333
+        },
+        "f1": 0.5
+      }
+    },
+    "confusion": {
+      "extra->fact": 17,
+      "extra->opinion": 1,
+      "fact->fact": 89,
+      "fact->opinion": 2,
+      "opinion->opinion": 4,
+      "unverifiable->opinion": 2,
+      "unverifiable->unverifiable": 1
+    },
+    "accuracy_when_matched": {
+      "n": 94,
+      "total": 98,
+      "rate": 0.95918
+    },
+    "fact_vs_nonfact_accuracy_when_matched": {
+      "n": 96,
+      "total": 98,
+      "rate": 0.97959
+    }
+  },
+  "web_search_attempted_by_gold_kind": {
+    "fact": {
+      "n": 88,
+      "total": 91,
+      "rate": 0.96703
+    },
+    "opinion": {
+      "n": 0,
+      "total": 4,
+      "rate": 0.0
+    },
+    "unverifiable": {
+      "n": 0,
+      "total": 3,
+      "rate": 0.0
+    }
+  },
+  "web": {
+    "search_status": {
+      "ok": 339,
+      "filtered": 24,
+      "empty": 2
+    },
+    "read_status": {
+      "ok": 404,
+      "read_error": 76
+    },
+    "search_success": {
+      "n": 365,
+      "total": 365,
+      "rate": 1.0
+    },
+    "read_success": {
+      "n": 404,
+      "total": 480,
+      "rate": 0.84167
+    },
+    "html_methods": {
+      "snippet_normalized": 97,
+      "snippet_exact": 136,
+      "snippet_fragment": 46,
+      "query_fallback": 52,
+      "no_snippet_fallback": 2
+    },
+    "html_anchor_given_snippet": {
+      "n": 279,
+      "total": 331,
+      "rate": 0.8429
+    },
+    "html_anchor_all_reads_with_method": {
+      "n": 279,
+      "total": 333,
+      "rate": 0.83784
+    },
+    "quote_passed_agent_text_check": {
+      "n": 177,
+      "total": 186,
+      "rate": 0.95161
+    }
+  },
+  "known_sources": {
+    "claim_url_pairs": 86,
+    "raw_top5": {
+      "n": 70,
+      "total": 86,
+      "rate": 0.81395
+    },
+    "raw_top5_given_search_attempt": {
+      "n": 70,
+      "total": 83,
+      "rate": 0.84337
+    },
+    "raw_by_query": [
+      {
+        "index": 1,
+        "new": 51,
+        "cumulative": {
+          "n": 51,
+          "total": 86,
+          "rate": 0.59302
+        }
+      },
+      {
+        "index": 2,
+        "new": 13,
+        "cumulative": {
+          "n": 64,
+          "total": 86,
+          "rate": 0.74419
+        }
+      },
+      {
+        "index": 3,
+        "new": 2,
+        "cumulative": {
+          "n": 66,
+          "total": 86,
+          "rate": 0.76744
+        }
+      },
+      {
+        "index": 4,
+        "new": 2,
+        "cumulative": {
+          "n": 68,
+          "total": 86,
+          "rate": 0.7907
+        }
+      },
+      {
+        "index": 5,
+        "new": 1,
+        "cumulative": {
+          "n": 69,
+          "total": 86,
+          "rate": 0.80233
+        }
+      },
+      {
+        "index": 6,
+        "new": 1,
+        "cumulative": {
+          "n": 70,
+          "total": 86,
+          "rate": 0.81395
+        }
+      },
+      {
+        "index": 7,
+        "new": 0,
+        "cumulative": {
+          "n": 70,
+          "total": 86,
+          "rate": 0.81395
+        }
+      }
+    ],
+    "raw_by_round": [
+      {
+        "index": 1,
+        "new": 66,
+        "cumulative": {
+          "n": 66,
+          "total": 86,
+          "rate": 0.76744
+        }
+      },
+      {
+        "index": 2,
+        "new": 3,
+        "cumulative": {
+          "n": 69,
+          "total": 86,
+          "rate": 0.80233
+        }
+      },
+      {
+        "index": 3,
+        "new": 1,
+        "cumulative": {
+          "n": 70,
+          "total": 86,
+          "rate": 0.81395
+        }
+      }
+    ],
+    "after_host_filter": {
+      "n": 70,
+      "total": 86,
+      "rate": 0.81395
+    },
+    "read_final_url": {
+      "n": 68,
+      "total": 86,
+      "rate": 0.7907
+    },
+    "read_by_round": [
+      {
+        "index": 1,
+        "new": 64,
+        "cumulative": {
+          "n": 64,
+          "total": 86,
+          "rate": 0.74419
+        }
+      },
+      {
+        "index": 2,
+        "new": 3,
+        "cumulative": {
+          "n": 67,
+          "total": 86,
+          "rate": 0.77907
+        }
+      },
+      {
+        "index": 3,
+        "new": 1,
+        "cumulative": {
+          "n": 68,
+          "total": 86,
+          "rate": 0.7907
+        }
+      }
+    ],
+    "gold_quote_in_saved_window": {
+      "n": 63,
+      "total": 68,
+      "rate": 0.92647
+    },
+    "critic_decisions": {
+      "keep": 67,
+      "uncertain": 1
+    },
+    "keep_given_decision": {
+      "n": 67,
+      "total": 68,
+      "rate": 0.98529
+    },
+    "kept": {
+      "n": 67,
+      "total": 86,
+      "rate": 0.77907
+    },
+    "direct_full_coverage_same_stance": {
+      "n": 61,
+      "total": 86,
+      "rate": 0.7093
+    },
+    "also_exact_gold_quote": {
+      "n": 54,
+      "total": 86,
+      "rate": 0.62791
+    }
+  },
+  "fact_verdict": {
+    "accuracy": {
+      "n": 81,
+      "total": 91,
+      "rate": 0.89011
+    },
+    "macro_f1": 0.84865,
+    "by_label": {
+      "supports": {
+        "precision": {
+          "n": 42,
+          "total": 43,
+          "rate": 0.97674
+        },
+        "recall": {
+          "n": 42,
+          "total": 47,
+          "rate": 0.89362
+        },
+        "f1": 0.93333
+      },
+      "refutes": {
+        "precision": {
+          "n": 35,
+          "total": 35,
+          "rate": 1.0
+        },
+        "recall": {
+          "n": 35,
+          "total": 39,
+          "rate": 0.89744
+        },
+        "f1": 0.94595
+      },
+      "insufficient_data": {
+        "precision": {
+          "n": 4,
+          "total": 7,
+          "rate": 0.57143
+        },
+        "recall": {
+          "n": 4,
+          "total": 5,
+          "rate": 0.8
+        },
+        "f1": 0.66667
+      }
+    },
+    "confusion": {
+      "insufficient_data->incomplete": 1,
+      "insufficient_data->insufficient_data": 4,
+      "refutes->insufficient_data": 2,
+      "refutes->no_verdict": 1,
+      "refutes->refutes": 35,
+      "refutes->supports": 1,
+      "supports->incomplete": 3,
+      "supports->insufficient_data": 1,
+      "supports->no_verdict": 1,
+      "supports->supports": 42
+    },
+    "card_status": {
+      "completed": 87,
+      "incomplete": 4
+    }
+  },
+  "interpretation": [
+    "Только сохранённые задания. Пропущенные тезисы и незавершённые факты снижают точность.",
+    "После извлечения используется жадное сопоставление по любому пересечению span, как в Golden.",
+    "Макро-F1 усредняется по трём классам. Отсутствующий класс даёт ноль.",
+    "Покрытие измерено по известным URL, полнота поиска в интернете неизвестна.",
+    "Прирост по номеру запроса и раунда зависит от порядка и ранней остановки.",
+    "Точные цитаты сравниваются после свёртки пробелов. Совпадение текста не гарантирует верный смысл.",
+    "При недоступной телеметрии знаменатель уменьшается. Нулевой знаменатель даёт null."
+  ]
+}

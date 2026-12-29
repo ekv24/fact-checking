@@ -1,0 +1,370 @@
+{
+  "id": "rate",
+  "title": "Ключевая ставка",
+  "input_text": "23 октября 2026 года Банк России повысил ключевую ставку до 15%.",
+  "published_at": "2026-10-23",
+  "source": "Golden v2 / live test / pv2_003",
+  "output": {
+    "as_of": "2026-12-28T11:22:05.078567+00:00",
+    "status": "completed",
+    "cards": [
+      {
+        "claim_id": "claim_1",
+        "quote": "23 октября 2026 года Банк России повысил ключевую ставку до 15%",
+        "text": "23 октября 2026 года Банк России повысил ключевую ставку до 15%.",
+        "kind": "fact",
+        "slots": [
+          "дата: 23 октября 2026 года",
+          "субъект: Банк России",
+          "действие: повышение ключевой ставки",
+          "значение: 15%"
+        ],
+        "span": [
+          0,
+          63
+        ],
+        "status": "completed",
+        "verdict": "refutes",
+        "confidence": "medium",
+        "confidence_reason": "direct_quote_covers_conditions",
+        "gap": null,
+        "method": "direct_evidence_v1",
+        "evidence": [
+          {
+            "candidate_id": "https://cbr.ru/press/PR?file=23102026_133000key.htm",
+            "quote": "Совет директоров Банка России 23 октября 2026 года принял решение сохранить ключевую ставку на уровне 14,00% годовых.",
+            "covers_conditions": true,
+            "stance": "refutes",
+            "direct": true,
+            "rationale": "Условия (дата 23 октября 2026 года, субъект Банк России) совпадают. Тезис утверждает повышение до 15%, а источник сообщает о сохранении ставки на уровне 14,00%. Значения несовместимы (15% != 14%), что опровергает тезис.",
+            "source_id": "cbr.ru",
+            "url": "https://cbr.ru/press/PR?file=23102026_133000key.htm",
+            "span": [
+              0,
+              117
+            ],
+            "published_at": null,
+            "edited_at": null
+          },
+          {
+            "candidate_id": "https://cbr.ru/dkp/mp_dec/decision_key_rate/",
+            "quote": "23.10.2026\nБанк России принял решение сохранить ключевую ставку на уровне 14,00% годовых",
+            "covers_conditions": true,
+            "stance": "refutes",
+            "direct": true,
+            "rationale": "Условия (дата 23.10.2026, субъект Банк России) совпадают. Тезис утверждает повышение до 15%, а источник сообщает о сохранении ставки на уровне 14,00%. Значения несовместимы, что опровергает тезис.",
+            "source_id": "cbr.ru",
+            "url": "https://cbr.ru/dkp/mp_dec/decision_key_rate/",
+            "span": [
+              625,
+              713
+            ],
+            "published_at": null,
+            "edited_at": null
+          }
+        ],
+        "trace": [
+          {
+            "round": 1,
+            "gap": null,
+            "plan": {
+              "yandex": [
+                {
+                  "q": "Банк России ключевая ставка 15% 23 октября 2026",
+                  "intent": "Общий поиск подтверждения факта повышения ставки"
+                },
+                {
+                  "q": "site:cbr.ru ключевая ставка 15% 23 октября 2026",
+                  "intent": "Поиск первичного документа на официальном сайте ЦБ"
+                },
+                {
+                  "q": "Банк России ключевая ставка 23 октября 2026 не повысил",
+                  "intent": "Поиск опровержения или альтернативных данных"
+                }
+              ]
+            },
+            "steps": [
+              {
+                "branch": "yandex",
+                "query": "Банк России ключевая ставка 15% 23 октября 2026",
+                "operation": "search",
+                "cache": "miss",
+                "status": "ok",
+                "returned": 5,
+                "matched": [
+                  "https://cbr.ru/hd_base/KeyRate/?UniDbQuery.Posted=True&UniDbQuery.From=17.09.2013&U",
+                  "https://cbr.ru/press/PR?file=23102026_133000key.htm"
+                ],
+                "hits": [
+                  {
+                    "url": "https://cbr.ru/hd_base/KeyRate/?UniDbQuery.Posted=True&UniDbQuery.From=17.09.2013&U",
+                    "title": "Ключевая ставка Банка России | Банк России"
+                  },
+                  {
+                    "url": "https://cbr.ru/press/PR?file=23102026_133000key.htm",
+                    "title": "Банк России принял решение сохранить ключевую ставку на..."
+                  },
+                  {
+                    "url": "https://www.consultant.ru/document/cons_doc_LAW_12453/17fba08beba663f92037428f6679a67af1573307/",
+                    "title": "1. Ключевая ставка, установленная Банком России..."
+                  },
+                  {
+                    "url": "https://www.garant.ru/products/ipo/prime/doc/415160021/",
+                    "title": "Решение Совета директоров Банка России от 23 октября 2026..."
+                  },
+                  {
+                    "url": "https://blog.domclick.ru/analytics/keyrate-calendar",
+                    "title": "Календарь заседаний ЦБ РФ по ключевой ставке в 2026 году..."
+                  }
+                ]
+              },
+              {
+                "branch": "yandex",
+                "query": "site:cbr.ru ключевая ставка 15% 23 октября 2026",
+                "operation": "search",
+                "cache": "miss",
+                "status": "ok",
+                "returned": 5,
+                "matched": [
+                  "https://cbr.ru/hd_base/KeyRate/?UniDbQuery.Posted=True&UniDbQuery.From=17.09.2013&U",
+                  "https://cbr.ru/press/PR?file=23102026_133000key.htm",
+                  "https://cbr.ru/dkp/cal_mp/",
+                  "https://cbr.ru/dkp/mp_dec/decision_key_rate/",
+                  "https://cbr.ru/hd_base/infl/"
+                ],
+                "hits": [
+                  {
+                    "url": "https://cbr.ru/hd_base/KeyRate/?UniDbQuery.Posted=True&UniDbQuery.From=17.09.2013&U",
+                    "title": "Ключевая ставка Банка России | Банк России"
+                  },
+                  {
+                    "url": "https://cbr.ru/press/PR?file=23102026_133000key.htm",
+                    "title": "Банк России принял решение сохранить ключевую ставку на..."
+                  },
+                  {
+                    "url": "https://cbr.ru/dkp/cal_mp/",
+                    "title": "Календарь решений по ключевой ставке | Банк России"
+                  },
+                  {
+                    "url": "https://cbr.ru/dkp/mp_dec/decision_key_rate/",
+                    "title": "Материалы по итогам заседаний Совета директоров Банка России..."
+                  },
+                  {
+                    "url": "https://cbr.ru/hd_base/infl/",
+                    "title": "Инфляция и ключевая ставка Банка России | Банк России"
+                  }
+                ]
+              },
+              {
+                "branch": "yandex",
+                "query": "Банк России ключевая ставка 23 октября 2026 не повысил",
+                "operation": "search",
+                "cache": "miss",
+                "status": "ok",
+                "returned": 5,
+                "matched": [
+                  "https://cbr.ru/press/PR?file=23102026_133000key.htm",
+                  "https://www.rbc.ru/finances/18/12/2026/6b23bd8f6f2449625657f8ff"
+                ],
+                "hits": [
+                  {
+                    "url": "https://cbr.ru/press/PR?file=23102026_133000key.htm",
+                    "title": "Банк России принял решение сохранить ключевую ставку на..."
+                  },
+                  {
+                    "url": "https://www.rbc.ru/finances/18/12/2026/6b23bd8f6f2449625657f8ff",
+                    "title": "Банк России на последнем заседании в 2026 году сохранил..."
+                  },
+                  {
+                    "url": "https://www.dp.ru/a/2026/10/23/kljuchevaja-stavka-ostalas-na",
+                    "title": "Ключевая ставка в октябре 2026: кредиты, жильё, вклады"
+                  },
+                  {
+                    "url": "https://iz.ru/2189153/bank-rossii-sokhranil-kliuchevuiu-stavku-na-urovne-14",
+                    "title": "Заседание ЦБ по ключевой ставке 23 октября: что решил..."
+                  },
+                  {
+                    "url": "https://sbersova.ru/sections/economy/klyuchevaya-stavka-october-2026",
+                    "title": "ЦБ второй раз подряд сохранил ключевую ставку... | СБЕР СОВА"
+                  }
+                ]
+              },
+              {
+                "branch": "yandex",
+                "operation": "read",
+                "url": "https://cbr.ru/hd_base/KeyRate/?UniDbQuery.Posted=True&UniDbQuery.From=17.09.2013&U",
+                "status": "ok",
+                "candidate_id": "https://cbr.ru/hd_base/KeyRate/?UniDbQuery.Posted=True&UniDbQuery.From=17.09.2013&U",
+                "excerpt": {
+                  "method": "snippet_normalized",
+                  "snippet_matched": true,
+                  "anchor_span": [
+                    54882,
+                    55060
+                  ],
+                  "excerpt_span": [
+                    54582,
+                    55167
+                  ],
+                  "tokens_before": 300,
+                  "tokens_anchor": 61,
+                  "tokens_after": 43,
+                  "tokens_total": 404,
+                  "tokenizer": "Qwen/Qwen3.8-27B",
+                  "tokenizer_revision": "366a23fd246985933964e9d21ac63eb3a93190ab",
+                  "parser_scope": "main",
+                  "document_chars": 55167
+                }
+              },
+              {
+                "branch": "yandex",
+                "operation": "read",
+                "url": "https://cbr.ru/press/PR?file=23102026_133000key.htm",
+                "status": "ok",
+                "candidate_id": "https://cbr.ru/press/PR?file=23102026_133000key.htm",
+                "excerpt": {
+                  "method": "snippet_exact",
+                  "snippet_matched": true,
+                  "anchor_span": [
+                    0,
+                    218
+                  ],
+                  "excerpt_span": [
+                    0,
+                    1308
+                  ],
+                  "tokens_before": 0,
+                  "tokens_anchor": 62,
+                  "tokens_after": 300,
+                  "tokens_total": 362,
+                  "tokenizer": "Qwen/Qwen3.8-27B",
+                  "tokenizer_revision": "366a23fd246985933964e9d21ac63eb3a93190ab",
+                  "parser_scope": "main",
+                  "document_chars": 4781
+                }
+              },
+              {
+                "branch": "yandex",
+                "operation": "read",
+                "url": "https://cbr.ru/dkp/cal_mp/",
+                "status": "ok",
+                "candidate_id": "https://cbr.ru/dkp/cal_mp/",
+                "excerpt": {
+                  "method": "query_fallback",
+                  "snippet_matched": false,
+                  "anchor_span": null,
+                  "excerpt_span": [
+                    2808,
+                    4716
+                  ],
+                  "tokens_before": 300,
+                  "tokens_anchor": 0,
+                  "tokens_after": 300,
+                  "tokens_total": 598,
+                  "tokenizer": "Qwen/Qwen3.8-27B",
+                  "tokenizer_revision": "366a23fd246985933964e9d21ac63eb3a93190ab",
+                  "parser_scope": "main",
+                  "document_chars": 31493
+                }
+              },
+              {
+                "branch": "yandex",
+                "operation": "read",
+                "url": "https://cbr.ru/dkp/mp_dec/decision_key_rate/",
+                "status": "ok",
+                "candidate_id": "https://cbr.ru/dkp/mp_dec/decision_key_rate/",
+                "excerpt": {
+                  "method": "query_fallback",
+                  "snippet_matched": false,
+                  "anchor_span": null,
+                  "excerpt_span": [
+                    0,
+                    1525
+                  ],
+                  "tokens_before": 293,
+                  "tokens_anchor": 0,
+                  "tokens_after": 300,
+                  "tokens_total": 592,
+                  "tokenizer": "Qwen/Qwen3.8-27B",
+                  "tokenizer_revision": "366a23fd246985933964e9d21ac63eb3a93190ab",
+                  "parser_scope": "main",
+                  "document_chars": 9065
+                }
+              }
+            ],
+            "critic": [
+              {
+                "candidate_id": "https://cbr.ru/hd_base/KeyRate/?UniDbQuery.Posted=True&UniDbQuery.From=17.09.2013&U",
+                "decision": "reject",
+                "reason": "Документ содержит данные о ставке за 2013 год, что не соответствует событию 2026 года."
+              },
+              {
+                "candidate_id": "https://cbr.ru/press/PR?file=23102026_133000key.htm",
+                "decision": "keep",
+                "reason": "Документ описывает событие 23 октября 2026 года, но указывает на сохранение ставки на уровне 14%, что является опровержением утверждения о повышении до 15%."
+              },
+              {
+                "candidate_id": "https://cbr.ru/dkp/cal_mp/",
+                "decision": "keep",
+                "reason": "Документ подтверждает факт проведения заседания Банка России по ключевой ставке именно 23 октября 2026 года."
+              },
+              {
+                "candidate_id": "https://cbr.ru/dkp/mp_dec/decision_key_rate/",
+                "decision": "keep",
+                "reason": "Документ подтверждает событие 23 октября 2026 года, указывая на сохранение ставки на уровне 14%, что противоречит утверждению о повышении до 15%."
+              }
+            ]
+          }
+        ],
+        "diagnostics": {
+          "level": "low",
+          "flags": [
+            {
+              "code": "same_publisher",
+              "level": "low",
+              "message": "cbr.ru. Несколько ссылок ведут на один сайт или канал.",
+              "source": "cbr.ru"
+            },
+            {
+              "code": "one_source",
+              "level": "low",
+              "message": "Решающее свидетельство найдено только на одном сайте или канале.",
+              "source": null
+            },
+            {
+              "code": "read_limit",
+              "level": "low",
+              "message": "Раунд исчерпал лимит чтения. Часть разрешённых ссылок осталась без проверки.",
+              "source": null
+            }
+          ],
+          "sources": [
+            {
+              "branch": "yandex",
+              "source": "cbr.ru",
+              "status": "read"
+            }
+          ]
+        }
+      }
+    ],
+    "max_rounds": 3,
+    "search_branches": [
+      "yandex"
+    ],
+    "elapsed_ms": 30154
+  },
+  "model_calls": 4,
+  "hosts": [
+    "cbr.ru",
+    "www.cbr.ru",
+    "rosstat.gov.ru",
+    "government.ru",
+    "tass.ru",
+    "ria.ru",
+    "interfax.ru",
+    "www.rbc.ru",
+    "www.kommersant.ru",
+    "www.vedomosti.ru"
+  ]
+}

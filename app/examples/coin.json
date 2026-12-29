@@ -1,0 +1,1061 @@
+{
+  "id": "coin",
+  "title": "Памятная монета",
+  "input_text": "27 ноября выпускаем в обращение памятную монету из недрагоценных металлов «Энергетик». Монета номиналом 10 рублей выходит в серии «Человек труда».",
+  "published_at": "2026-11-26",
+  "source": "Golden v2 / live test / tg_3982",
+  "output": {
+    "as_of": "2026-12-28T11:27:23.300722+00:00",
+    "status": "completed",
+    "cards": [
+      {
+        "claim_id": "claim_1",
+        "quote": "27 ноября выпускаем в обращение памятную монету из недрагоценных металлов «Энергетик».",
+        "text": "27 ноября в обращение выпускается памятная монета из недрагоценных металлов под названием «Энергетик».",
+        "kind": "fact",
+        "slots": [
+          "дата выпуска: 27 ноября",
+          "объект: памятная монета «Энергетик»",
+          "материал: недрагоценные металлы",
+          "действие: выпуск в обращение"
+        ],
+        "span": [
+          0,
+          86
+        ],
+        "status": "completed",
+        "verdict": "supports",
+        "confidence": "medium",
+        "confidence_reason": "direct_quote_covers_conditions",
+        "gap": null,
+        "method": "direct_evidence_v1",
+        "evidence": [
+          {
+            "candidate_id": "https://cbr.ru/press/pr?file=639312811918035078COINS.htm",
+            "quote": "Банк России 27 ноября 2026 года выпускает в обращение памятную монету из недрагоценных металлов номиналом 10 рублей «Энергетик» (каталожный № 5714-0117) серии «Человек труда».",
+            "covers_conditions": true,
+            "stance": "supports",
+            "direct": true,
+            "rationale": "Цитата прямо подтверждает все условия тезиса: дату выпуска (27 ноября), объект (памятная монета «Энергетик»), материал (недрагоценные металлы) и действие (выпуск в обращение). Источник — официальный пресс-релиз Банка России, что соответствует статусу первоисточника.",
+            "source_id": "cbr.ru",
+            "url": "https://cbr.ru/press/pr?file=639312811918035078COINS.htm",
+            "span": [
+              121,
+              296
+            ],
+            "published_at": null,
+            "edited_at": null
+          },
+          {
+            "candidate_id": "https://cbr.ru/cash_circulation/memorable_coins/coins_base/?UniDbQuery.Posted=True&UniDbQuery.SearchPhrase=&UniDbQuery.year=0&UniDbQuery.serie_id=0&UniDbQuery.nominal=-1&UniDbQuery.metal_id=0&UniDbQuery.tab=2&UniDbQuery.page=1&UniDbQuery.sort=1&UniDbQuery.sort_direction=down",
+            "quote": "10 рублей\nЭнергетик\nсталь с латунным гальваническим покрытием\n5714-0117\n27.11.2026",
+            "covers_conditions": true,
+            "stance": "supports",
+            "direct": true,
+            "rationale": "В таблице базы данных указаны наименование монеты («Энергетик»), материал (сталь с латунным покрытием, что относится к недрагоценным металлам) и дата выпуска (27.11.2026). Это подтверждает условия тезиса.",
+            "source_id": "cbr.ru",
+            "url": "https://cbr.ru/cash_circulation/memorable_coins/coins_base/?UniDbQuery.Posted=True&UniDbQuery.SearchPhrase=&UniDbQuery.year=0&UniDbQuery.serie_id=0&UniDbQuery.nominal=-1&UniDbQuery.metal_id=0&UniDbQuery.tab=2&UniDbQuery.page=1&UniDbQuery.sort=1&UniDbQuery.sort_direction=down",
+            "span": [
+              553,
+              635
+            ],
+            "published_at": null,
+            "edited_at": null
+          }
+        ],
+        "trace": [
+          {
+            "round": 1,
+            "gap": null,
+            "plan": {
+              "yandex": [
+                {
+                  "q": "Банк России выпуск монеты Энергетик 27 ноября",
+                  "intent": "Проверка факта выпуска монеты «Энергетик» Банком России"
+                },
+                {
+                  "q": "site:cbr.ru памятная монета Энергетик выпуск",
+                  "intent": "Поиск первичного документа (приказа или пресс-релиза) на сайте ЦБ РФ"
+                },
+                {
+                  "q": "монета Энергетик 27 ноября опровержение",
+                  "intent": "Поиск опровержения или уточнения деталей выпуска"
+                }
+              ]
+            },
+            "steps": [
+              {
+                "branch": "yandex",
+                "query": "Банк России выпуск монеты Энергетик 27 ноября",
+                "operation": "search",
+                "cache": "miss",
+                "status": "filtered",
+                "returned": 5,
+                "matched": [],
+                "hits": [
+                  {
+                    "url": "https://www.raritetus.ru/news/moneta-10-rubley-energetik-2026-chelovek-truda/",
+                    "title": "Монета «Энергетик» 10 рублей 2026: восьмой выпуск серии..."
+                  },
+                  {
+                    "url": "https://www.era-rossii.ru/2026-11-27/",
+                    "title": "Монета, посвященная труду энергетиков, выходит в серии..."
+                  },
+                  {
+                    "url": "https://gold.ru/news/moneta-energetik-10-rubley-iz-serii-chelovek-truda.html",
+                    "title": "Монета «Энергетик» 10 рублей из серии «Человек труда»"
+                  },
+                  {
+                    "url": "https://www.wildberries.ru/catalog/2478944089/detail.aspx",
+                    "title": "Монета \"Энергетик\" серия \"Человек труда\", 10 руб., 2026 г"
+                  },
+                  {
+                    "url": "https://www.elprof.ru/about/info/news/9045/",
+                    "title": "Банк России выпустил в обращение памятную монету..."
+                  }
+                ]
+              },
+              {
+                "branch": "yandex",
+                "query": "site:cbr.ru памятная монета Энергетик выпуск",
+                "operation": "search",
+                "cache": "miss",
+                "status": "ok",
+                "returned": 5,
+                "matched": [
+                  "https://cbr.ru/cash_circulation/memorable_coins/coins_base/ShowCoins/?cat_num=5714-0117",
+                  "https://cbr.ru/cash_circulation/memorable_coins/coins_base/",
+                  "https://cbr.ru/cash_circulation/memorable_coins/plan/",
+                  "https://cbr.ru/rbr/dir_decisions/rsd_2025-07-31_29_01/",
+                  "https://cbr.ru/cash_circulation/memorable_coins/"
+                ],
+                "hits": [
+                  {
+                    "url": "https://cbr.ru/cash_circulation/memorable_coins/coins_base/ShowCoins/?cat_num=5714-0117",
+                    "title": "Энергетик | Банк России"
+                  },
+                  {
+                    "url": "https://cbr.ru/cash_circulation/memorable_coins/coins_base/",
+                    "title": "База данных по памятным и инвестиционным монетам"
+                  },
+                  {
+                    "url": "https://cbr.ru/cash_circulation/memorable_coins/plan/",
+                    "title": "План выпуска монет | Банк России"
+                  },
+                  {
+                    "url": "https://cbr.ru/rbr/dir_decisions/rsd_2025-07-31_29_01/",
+                    "title": "Решение Совета директоров Банка России о выпуске..."
+                  },
+                  {
+                    "url": "https://cbr.ru/cash_circulation/memorable_coins/",
+                    "title": "Памятные и инвестиционные монеты Банка России | Банк России"
+                  }
+                ]
+              },
+              {
+                "branch": "yandex",
+                "query": "монета Энергетик 27 ноября опровержение",
+                "operation": "search",
+                "cache": "miss",
+                "status": "filtered",
+                "returned": 5,
+                "matched": [],
+                "hits": [
+                  {
+                    "url": "https://dzen.ru/a/ayPjRPkGID867RrI",
+                    "title": "10 рублей 2026 года «Энергетик» серии «Человек труда»... | Дзен"
+                  },
+                  {
+                    "url": "https://dzen.ru/a/awk918d-fTJLo6JB",
+                    "title": "Банк России выпустил в обращение десятирублевую монету..."
+                  },
+                  {
+                    "url": "https://www.ozon.ru/product/moneta-rabotnik-energeticheskoy-otrasli-3-rublya-2025-god-delo-zhizni-energetik-svet-i-teplo-v-1943436020/",
+                    "title": "Монета Работник энергетической отрасли 3 рубля 2025 год Дело..."
+                  },
+                  {
+                    "url": "https://www.avito.ru/rostovskaya_oblast/kollektsionirovanie/category-monety-2026-goda-energetik",
+                    "title": "Монеты 2026 года энергетик — купить в Ростовской... | Авито"
+                  },
+                  {
+                    "url": "https://lifecoins.ru/novaya-moneta-10-rubley-2026-goda-rabotnik-energeticheskoy-sfery-obzor-tirazh-i-prognoz-tsen.html",
+                    "title": "Новая монета ЦБ 2026 «Энергетик»: что на самом деле ценится"
+                  }
+                ]
+              },
+              {
+                "branch": "yandex",
+                "operation": "read",
+                "url": "https://cbr.ru/cash_circulation/memorable_coins/coins_base/ShowCoins/?cat_num=5714-0117",
+                "status": "ok",
+                "candidate_id": "https://cbr.ru/cash_circulation/memorable_coins/coins_base/ShowCoins/?cat_num=5714-0117",
+                "excerpt": {
+                  "method": "snippet_exact",
+                  "snippet_matched": true,
+                  "anchor_span": [
+                    439,
+                    790
+                  ],
+                  "excerpt_span": [
+                    0,
+                    1604
+                  ],
+                  "tokens_before": 216,
+                  "tokens_anchor": 108,
+                  "tokens_after": 252,
+                  "tokens_total": 576,
+                  "tokenizer": "Qwen/Qwen3.8-27B",
+                  "tokenizer_revision": "366a23fd246985933964e9d21ac63eb3a93190ab",
+                  "parser_scope": "main",
+                  "document_chars": 1604
+                }
+              },
+              {
+                "branch": "yandex",
+                "operation": "read",
+                "url": "https://cbr.ru/cash_circulation/memorable_coins/coins_base/",
+                "status": "ok",
+                "candidate_id": "https://cbr.ru/cash_circulation/memorable_coins/coins_base/",
+                "excerpt": {
+                  "method": "query_fallback",
+                  "snippet_matched": false,
+                  "anchor_span": null,
+                  "excerpt_span": [
+                    0,
+                    674
+                  ],
+                  "tokens_before": 103,
+                  "tokens_anchor": 0,
+                  "tokens_after": 300,
+                  "tokens_total": 403,
+                  "tokenizer": "Qwen/Qwen3.8-27B",
+                  "tokenizer_revision": "366a23fd246985933964e9d21ac63eb3a93190ab",
+                  "parser_scope": "main",
+                  "document_chars": 5184
+                }
+              },
+              {
+                "branch": "yandex",
+                "operation": "read",
+                "url": "https://cbr.ru/cash_circulation/memorable_coins/plan/",
+                "status": "ok",
+                "candidate_id": "https://cbr.ru/cash_circulation/memorable_coins/plan/",
+                "excerpt": {
+                  "method": "query_fallback",
+                  "snippet_matched": false,
+                  "anchor_span": null,
+                  "excerpt_span": [
+                    0,
+                    723
+                  ],
+                  "tokens_before": 85,
+                  "tokens_anchor": 0,
+                  "tokens_after": 300,
+                  "tokens_total": 385,
+                  "tokenizer": "Qwen/Qwen3.8-27B",
+                  "tokenizer_revision": "366a23fd246985933964e9d21ac63eb3a93190ab",
+                  "parser_scope": "main",
+                  "document_chars": 15604
+                }
+              },
+              {
+                "branch": "yandex",
+                "operation": "read",
+                "url": "https://cbr.ru/rbr/dir_decisions/rsd_2025-07-31_29_01/",
+                "status": "ok",
+                "candidate_id": "https://cbr.ru/rbr/dir_decisions/rsd_2025-07-31_29_01/",
+                "excerpt": {
+                  "method": "snippet_exact",
+                  "snippet_matched": true,
+                  "anchor_span": [
+                    152,
+                    331
+                  ],
+                  "excerpt_span": [
+                    0,
+                    998
+                  ],
+                  "tokens_before": 41,
+                  "tokens_anchor": 47,
+                  "tokens_after": 300,
+                  "tokens_total": 388,
+                  "tokenizer": "Qwen/Qwen3.8-27B",
+                  "tokenizer_revision": "366a23fd246985933964e9d21ac63eb3a93190ab",
+                  "parser_scope": "main",
+                  "document_chars": 5042
+                }
+              }
+            ],
+            "critic": [
+              {
+                "candidate_id": "https://cbr.ru/cash_circulation/memorable_coins/coins_base/ShowCoins/?cat_num=5714-0117",
+                "decision": "keep",
+                "reason": "Документ содержит карточку монеты «Энергетик» с датой выпуска 27.11.2026, что полностью соответствует событию в запросе."
+              },
+              {
+                "candidate_id": "https://cbr.ru/cash_circulation/memorable_coins/coins_base/",
+                "decision": "reject",
+                "reason": "Документ представляет собой список других монет (Георгий Победоносец и др.) и не содержит информации о монете «Энергетик»."
+              },
+              {
+                "candidate_id": "https://cbr.ru/cash_circulation/memorable_coins/plan/",
+                "decision": "reject",
+                "reason": "Документ является планом выпуска монет на 2026 год, где монета «Энергетик» не упоминается в видимой части списка."
+              },
+              {
+                "candidate_id": "https://cbr.ru/rbr/dir_decisions/rsd_2025-07-31_29_01/",
+                "decision": "reject",
+                "reason": "Документ относится к планам выпуска монет на 2027 год, что не соответствует дате события (2026 год)."
+              }
+            ],
+            "discarded": [
+              {
+                "candidate_id": "https://cbr.ru/cash_circulation/memorable_coins/coins_base/ShowCoins/?cat_num=5714-0117",
+                "reason": "quote_mismatch"
+              }
+            ]
+          },
+          {
+            "round": 2,
+            "gap": "missing_direct_evidence",
+            "plan": {
+              "yandex": [
+                {
+                  "q": "site:cbr.ru пресс-релиз выпуск монеты Энергетик 27 ноября 2026",
+                  "intent": "Поиск официального пресс-релиза Банка России о выпуске монеты «Энергетик» 27 ноября 2026 года"
+                },
+                {
+                  "q": "Банк России монета Энергетик 27 ноября 2026 недрагоценные металлы ТАСС",
+                  "intent": "Поиск подтверждения даты и материала через новостные агентства (уточнение фактов)"
+                }
+              ]
+            },
+            "steps": [
+              {
+                "branch": "yandex",
+                "query": "site:cbr.ru пресс-релиз выпуск монеты Энергетик 27 ноября 2026",
+                "operation": "search",
+                "cache": "miss",
+                "status": "ok",
+                "returned": 5,
+                "matched": [
+                  "https://cbr.ru/cash_circulation/memorable_coins/coins_base/ShowCoins/?cat_num=5714-0117",
+                  "https://cbr.ru/cash_circulation/memorable_coins/plan/",
+                  "https://cbr.ru/cash_circulation/memorable_coins/coins_base/",
+                  "https://cbr.ru/press/pr/?file=639255787097252846COINS.htm",
+                  "https://cbr.ru/press/pr/?file=639130765586945500COINS.htm"
+                ],
+                "hits": [
+                  {
+                    "url": "https://cbr.ru/cash_circulation/memorable_coins/coins_base/ShowCoins/?cat_num=5714-0117",
+                    "title": "Энергетик | Банк России"
+                  },
+                  {
+                    "url": "https://cbr.ru/cash_circulation/memorable_coins/plan/",
+                    "title": "План выпуска монет | Банк России"
+                  },
+                  {
+                    "url": "https://cbr.ru/cash_circulation/memorable_coins/coins_base/",
+                    "title": "База данных по памятным и инвестиционным монетам"
+                  },
+                  {
+                    "url": "https://cbr.ru/press/pr/?file=639255787097252846COINS.htm",
+                    "title": "Золотая антилопа: шедевры мультипликации на монете"
+                  },
+                  {
+                    "url": "https://cbr.ru/press/pr/?file=639130765586945500COINS.htm",
+                    "title": "Серия «Города трудовой доблести»: новые монеты | Банк России"
+                  }
+                ]
+              },
+              {
+                "branch": "yandex",
+                "query": "Банк России монета Энергетик 27 ноября 2026 недрагоценные металлы ТАСС",
+                "operation": "search",
+                "cache": "miss",
+                "status": "ok",
+                "returned": 5,
+                "matched": [
+                  "https://tass.ru/ekonomika/28357181"
+                ],
+                "hits": [
+                  {
+                    "url": "https://tass.ru/ekonomika/28357181",
+                    "title": "ЦБ выпустит памятную монету в честь работников..."
+                  },
+                  {
+                    "url": "https://www.interfax-russia.ru/index.php/moscow/news/cb-rf-vypuskaet-monetu-iz-nedragocennyh-metallov-nominalom-10-rubley-posvyashchennuyu-energetikam",
+                    "title": "ЦБ РФ выпускает монету из недрагоценных металлов..."
+                  },
+                  {
+                    "url": "https://gold.ru/news/moneta-energetik-10-rubley-iz-serii-chelovek-truda.html",
+                    "title": "Монета «Энергетик» 10 рублей из серии «Человек труда»"
+                  },
+                  {
+                    "url": "https://coins.rshb.ru/info/novosti/bank-rossii-vypustit-monetu-energetik-nominalom-10-rubley-29",
+                    "title": "Выпуск новой монеты «Энергетик», серия... | Новости coins.rshb.ru"
+                  },
+                  {
+                    "url": "https://kuban24.tv/item/bank-rossii-vypustil-v-obrashhenie-desyatirublevuyu-monetu-energetik",
+                    "title": "Банк России выпустил в обращение десятирублевую монету..."
+                  }
+                ]
+              },
+              {
+                "branch": "yandex",
+                "operation": "read",
+                "url": "https://cbr.ru/press/pr/?file=639255787097252846COINS.htm",
+                "status": "ok",
+                "candidate_id": "https://cbr.ru/press/pr/?file=639255787097252846COINS.htm",
+                "excerpt": {
+                  "method": "snippet_exact",
+                  "snippet_matched": true,
+                  "anchor_span": [
+                    2050,
+                    2425
+                  ],
+                  "excerpt_span": [
+                    1004,
+                    3270
+                  ],
+                  "tokens_before": 300,
+                  "tokens_anchor": 108,
+                  "tokens_after": 253,
+                  "tokens_total": 661,
+                  "tokenizer": "Qwen/Qwen3.8-27B",
+                  "tokenizer_revision": "366a23fd246985933964e9d21ac63eb3a93190ab",
+                  "parser_scope": "main",
+                  "document_chars": 3270
+                }
+              },
+              {
+                "branch": "yandex",
+                "operation": "read",
+                "url": "https://cbr.ru/press/pr/?file=639130765586945500COINS.htm",
+                "status": "ok",
+                "candidate_id": "https://cbr.ru/press/pr/?file=639130765586945500COINS.htm",
+                "excerpt": {
+                  "method": "snippet_exact",
+                  "snippet_matched": true,
+                  "anchor_span": [
+                    626,
+                    906
+                  ],
+                  "excerpt_span": [
+                    0,
+                    1795
+                  ],
+                  "tokens_before": 227,
+                  "tokens_anchor": 79,
+                  "tokens_after": 300,
+                  "tokens_total": 606,
+                  "tokenizer": "Qwen/Qwen3.8-27B",
+                  "tokenizer_revision": "366a23fd246985933964e9d21ac63eb3a93190ab",
+                  "parser_scope": "main",
+                  "document_chars": 3506
+                }
+              },
+              {
+                "branch": "yandex",
+                "operation": "read",
+                "url": "https://tass.ru/ekonomika/28357181",
+                "status": "read_error",
+                "reason": "access_challenge"
+              }
+            ],
+            "critic": [
+              {
+                "candidate_id": "https://cbr.ru/press/pr/?file=639255787097252846COINS.htm",
+                "decision": "reject",
+                "reason": "Документ описывает выпуск монет серии «Золотая антилопа», а не «Энергетик»."
+              },
+              {
+                "candidate_id": "https://cbr.ru/press/pr/?file=639130765586945500COINS.htm",
+                "decision": "reject",
+                "reason": "Документ описывает выпуск монет серии «Города трудовой доблести», а не «Энергетик»."
+              }
+            ]
+          },
+          {
+            "round": 3,
+            "gap": "missing_direct_evidence",
+            "plan": {
+              "yandex": [
+                {
+                  "q": "site:cbr.ru пресс-релиз монета Энергетик 27 ноября 2026",
+                  "intent": "Поиск официального пресс-релиза Банка России о выпуске монеты «Энергетик» (первичный документ)"
+                },
+                {
+                  "q": "ТАСС Банк России монета Энергетик 27 ноября 2026",
+                  "intent": "Поиск подтверждения факта выпуска и даты через крупное новостное агентство (уточнение)"
+                }
+              ]
+            },
+            "steps": [
+              {
+                "branch": "yandex",
+                "query": "site:cbr.ru пресс-релиз монета Энергетик 27 ноября 2026",
+                "operation": "search",
+                "cache": "miss",
+                "status": "ok",
+                "returned": 5,
+                "matched": [
+                  "https://cbr.ru/press/pr?file=639312811918035078COINS.htm",
+                  "https://cbr.ru/cash_circulation/memorable_coins/coins_base/ShowCoins/?cat_num=5714-0117",
+                  "https://cbr.ru/cash_circulation",
+                  "https://cbr.ru/cash_circulation/memorable_coins/coins_base/?UniDbQuery.Posted=True&UniDbQuery.SearchPhrase=&UniDbQuery.year=0&UniDbQuery.serie_id=0&UniDbQuery.nominal=-1&UniDbQuery.metal_id=0&UniDbQuery.tab=2&UniDbQuery.page=1&UniDbQuery.sort=1&UniDbQuery.sort_direction=down",
+                  "https://cbr.ru/rbr/dir_decisions/rsd_2024-07-26_29_01/"
+                ],
+                "hits": [
+                  {
+                    "url": "https://cbr.ru/press/pr?file=639312811918035078COINS.htm",
+                    "title": "Энергетик: новая монета серии «Человек труда» | Банк России"
+                  },
+                  {
+                    "url": "https://cbr.ru/cash_circulation/memorable_coins/coins_base/ShowCoins/?cat_num=5714-0117",
+                    "title": "Энергетик | Банк России"
+                  },
+                  {
+                    "url": "https://cbr.ru/cash_circulation",
+                    "title": "Наличное денежное обращение | Банк России"
+                  },
+                  {
+                    "url": "https://cbr.ru/cash_circulation/memorable_coins/coins_base/?UniDbQuery.Posted=True&UniDbQuery.SearchPhrase=&UniDbQuery.year=0&UniDbQuery.serie_id=0&UniDbQuery.nominal=-1&UniDbQuery.metal_id=0&UniDbQuery.tab=2&UniDbQuery.page=1&UniDbQuery.sort=1&UniDbQuery.sort_direction=down",
+                    "title": "База данных по памятным и инвестиционным монетам"
+                  },
+                  {
+                    "url": "https://cbr.ru/rbr/dir_decisions/rsd_2024-07-26_29_01/",
+                    "title": "Решение Совета директоров Банка России о выпуске в обращение..."
+                  }
+                ]
+              },
+              {
+                "branch": "yandex",
+                "query": "ТАСС Банк России монета Энергетик 27 ноября 2026",
+                "operation": "search",
+                "cache": "miss",
+                "status": "ok",
+                "returned": 5,
+                "matched": [
+                  "https://tass.ru/ekonomika/28357181"
+                ],
+                "hits": [
+                  {
+                    "url": "https://tass.ru/ekonomika/28357181",
+                    "title": "ЦБ выпустит памятную монету в честь работников..."
+                  },
+                  {
+                    "url": "https://www.wildberries.ru/catalog/2677022247/detail.aspx",
+                    "title": "Монета 10 рублей 2026 Энергетик, Человек Труда, Коллекционер24"
+                  },
+                  {
+                    "url": "https://market.yandex.ru/card/pamyatnaya-moneta-rossii-10-rubley-2026-goda-energetik-seriya-chelovek-truda-mmd-unc/256554110596562944",
+                    "title": "Памятная монета России 10 рублей 2026 года Энергетик, серия..."
+                  },
+                  {
+                    "url": "https://monetagifts.ru/",
+                    "title": "Банк России 27 ноября 2026 года выпускает в обращение"
+                  },
+                  {
+                    "url": "https://www.ozon.ru/product/moneta-10-rubley-2026-energetik-rabotnik-energeticheskiy-otrasli-chelovek-truda-unc-6487482942/",
+                    "title": "Монета 10 рублей 2026 Энергетик - работник энергетический..."
+                  }
+                ]
+              },
+              {
+                "branch": "yandex",
+                "operation": "read",
+                "url": "https://cbr.ru/press/pr?file=639312811918035078COINS.htm",
+                "status": "ok",
+                "candidate_id": "https://cbr.ru/press/pr?file=639312811918035078COINS.htm",
+                "excerpt": {
+                  "method": "snippet_normalized",
+                  "snippet_matched": true,
+                  "anchor_span": [
+                    121,
+                    530
+                  ],
+                  "excerpt_span": [
+                    0,
+                    1563
+                  ],
+                  "tokens_before": 47,
+                  "tokens_anchor": 135,
+                  "tokens_after": 283,
+                  "tokens_total": 465,
+                  "tokenizer": "Qwen/Qwen3.8-27B",
+                  "tokenizer_revision": "366a23fd246985933964e9d21ac63eb3a93190ab",
+                  "parser_scope": "main",
+                  "document_chars": 1563
+                }
+              },
+              {
+                "branch": "yandex",
+                "operation": "read",
+                "url": "https://cbr.ru/cash_circulation",
+                "status": "ok",
+                "candidate_id": "https://cbr.ru/cash_circulation",
+                "excerpt": {
+                  "method": "snippet_exact",
+                  "snippet_matched": true,
+                  "anchor_span": [
+                    2218,
+                    2406
+                  ],
+                  "excerpt_span": [
+                    1802,
+                    3365
+                  ],
+                  "tokens_before": 300,
+                  "tokens_anchor": 59,
+                  "tokens_after": 300,
+                  "tokens_total": 659,
+                  "tokenizer": "Qwen/Qwen3.8-27B",
+                  "tokenizer_revision": "366a23fd246985933964e9d21ac63eb3a93190ab",
+                  "parser_scope": "main",
+                  "document_chars": 3544
+                }
+              },
+              {
+                "branch": "yandex",
+                "operation": "read",
+                "url": "https://cbr.ru/cash_circulation/memorable_coins/coins_base/?UniDbQuery.Posted=True&UniDbQuery.SearchPhrase=&UniDbQuery.year=0&UniDbQuery.serie_id=0&UniDbQuery.nominal=-1&UniDbQuery.metal_id=0&UniDbQuery.tab=2&UniDbQuery.page=1&UniDbQuery.sort=1&UniDbQuery.sort_direction=down",
+                "status": "ok",
+                "candidate_id": "https://cbr.ru/cash_circulation/memorable_coins/coins_base/?UniDbQuery.Posted=True&UniDbQuery.SearchPhrase=&UniDbQuery.year=0&UniDbQuery.serie_id=0&UniDbQuery.nominal=-1&UniDbQuery.metal_id=0&UniDbQuery.tab=2&UniDbQuery.page=1&UniDbQuery.sort=1&UniDbQuery.sort_direction=down",
+                "excerpt": {
+                  "method": "query_fallback",
+                  "snippet_matched": false,
+                  "anchor_span": null,
+                  "excerpt_span": [
+                    0,
+                    982
+                  ],
+                  "tokens_before": 295,
+                  "tokens_anchor": 0,
+                  "tokens_after": 300,
+                  "tokens_total": 595,
+                  "tokenizer": "Qwen/Qwen3.8-27B",
+                  "tokenizer_revision": "366a23fd246985933964e9d21ac63eb3a93190ab",
+                  "parser_scope": "main",
+                  "document_chars": 165555
+                }
+              }
+            ],
+            "critic": [
+              {
+                "candidate_id": "https://cbr.ru/press/pr?file=639312811918035078COINS.htm",
+                "decision": "keep",
+                "reason": "Документ является официальным пресс-релизом Банка России, подтверждающим выпуск монеты «Энергетик» 27 ноября 2026 года."
+              },
+              {
+                "candidate_id": "https://cbr.ru/cash_circulation",
+                "decision": "reject",
+                "reason": "Документ содержит общую статистику наличного обращения и анонсы других событий, не относящихся к выпуску монеты «Энергетик»."
+              },
+              {
+                "candidate_id": "https://cbr.ru/cash_circulation/memorable_coins/coins_base/?UniDbQuery.Posted=True&UniDbQuery.SearchPhrase=&UniDbQuery.year=0&UniDbQuery.serie_id=0&UniDbQuery.nominal=-1&UniDbQuery.metal_id=0&UniDbQuery.tab=2&UniDbQuery.page=1&UniDbQuery.sort=1&UniDbQuery.sort_direction=down",
+                "decision": "keep",
+                "reason": "В базе данных подтверждается факт выпуска монеты «Энергетик» (каталожный № 5714-0117) 27.11.2026."
+              }
+            ]
+          }
+        ],
+        "diagnostics": {
+          "level": "medium",
+          "flags": [
+            {
+              "code": "quote_mismatch",
+              "level": "medium",
+              "message": "Агент отбросил цитату, которую не нашёл в прочитанном тексте.",
+              "source": null
+            },
+            {
+              "code": "access_limited",
+              "level": "medium",
+              "message": "Часть страниц не открылась или поиск не ответил.",
+              "source": null
+            },
+            {
+              "code": "same_publisher",
+              "level": "low",
+              "message": "cbr.ru. Несколько ссылок ведут на один сайт или канал.",
+              "source": "cbr.ru"
+            },
+            {
+              "code": "one_source",
+              "level": "low",
+              "message": "Решающее свидетельство найдено только на одном сайте или канале.",
+              "source": null
+            },
+            {
+              "code": "read_limit",
+              "level": "low",
+              "message": "Раунд исчерпал лимит чтения. Часть разрешённых ссылок осталась без проверки.",
+              "source": null
+            }
+          ],
+          "sources": []
+        }
+      },
+      {
+        "claim_id": "claim_2",
+        "quote": "Монета номиналом 10 рублей выходит в серии «Человек труда».",
+        "text": "Монета «Энергетик» имеет номинал 10 рублей и входит в серию «Человек труда».",
+        "kind": "fact",
+        "slots": [
+          "номинал: 10 рублей",
+          "серия: «Человек труда»",
+          "объект: монета «Энергетик»"
+        ],
+        "span": [
+          87,
+          146
+        ],
+        "status": "completed",
+        "verdict": "supports",
+        "confidence": "medium",
+        "confidence_reason": "direct_quote_covers_conditions",
+        "gap": null,
+        "method": "direct_evidence_v1",
+        "evidence": [
+          {
+            "candidate_id": "https://cbr.ru/press/pr?file=639312811918035078COINS.htm",
+            "quote": "Банк России 27 ноября 2026 года выпускает в обращение памятную монету из недрагоценных металлов номиналом 10 рублей «Энергетик» (каталожный № 5714-0117) серии «Человек труда».",
+            "covers_conditions": true,
+            "stance": "supports",
+            "direct": true,
+            "rationale": "Цитата прямо подтверждает все условия тезиса: объект (монета «Энергетик»), номинал (10 рублей) и принадлежность к серии («Человек труда»). Условия совпадают, ответ подтверждается.",
+            "source_id": "cbr.ru",
+            "url": "https://cbr.ru/press/pr?file=639312811918035078COINS.htm",
+            "span": [
+              121,
+              296
+            ],
+            "published_at": null,
+            "edited_at": null
+          },
+          {
+            "candidate_id": "https://cbr.ru/cash_circulation/memorable_coins/plan/",
+            "quote": "Серия «Человек труда»\n4.\nЭнергетик\nСталь с латунным гальваническим покрытием, обычное (АЦ) качество чеканки\n10",
+            "covers_conditions": true,
+            "stance": "supports",
+            "direct": true,
+            "rationale": "В списке монет серии «Человек труда» указана монета «Энергетик» с номиналом 10 (подразумевается рублей, так как это стандарт для недрагоценных монет данной серии в данном контексте, что подтверждается другими документами). Условия совпадают, ответ подтверждается.",
+            "source_id": "cbr.ru",
+            "url": "https://cbr.ru/cash_circulation/memorable_coins/plan/",
+            "span": [
+              4033,
+              4143
+            ],
+            "published_at": null,
+            "edited_at": null
+          }
+        ],
+        "trace": [
+          {
+            "round": 1,
+            "gap": null,
+            "plan": {
+              "yandex": [
+                {
+                  "q": "монета Энергетик номинал серия Человек труда",
+                  "intent": "Проверка номинала и серии монеты «Энергетик»"
+                },
+                {
+                  "q": "site:cbr.ru монета Энергетик серия Человек труда",
+                  "intent": "Поиск первичного документа Банка России о выпуске монеты"
+                },
+                {
+                  "q": "монета Энергетик 10 рублей серия Человек труда опровержение",
+                  "intent": "Поиск опровержения или уточнения деталей выпуска"
+                }
+              ]
+            },
+            "steps": [
+              {
+                "branch": "yandex",
+                "query": "монета Энергетик номинал серия Человек труда",
+                "operation": "search",
+                "cache": "miss",
+                "status": "filtered",
+                "returned": 5,
+                "matched": [],
+                "hits": [
+                  {
+                    "url": "https://www.ozon.ru/product/moneta-10-rubley-2026-energetik-rabotnik-energeticheskiy-otrasli-chelovek-truda-unc-6487482942/",
+                    "title": "Монета 10 рублей 2026 Энергетик - работник..."
+                  },
+                  {
+                    "url": "https://2eurostore.ru/catalog/monety_rossiyskoy_federatsii/chelovek_truda/rossiya-10-rubley-chelovek-truda-2026-energetik/",
+                    "title": "Россия 10 рублей Человек труда 2026 Энергетик"
+                  },
+                  {
+                    "url": "https://www.wildberries.ru/catalog/tags/monety-10-rublei-czelovek-truda",
+                    "title": "Монеты 10 рублей человек труда - Купить в интернет магазине..."
+                  },
+                  {
+                    "url": "https://www.monetnik.ru/monety/rossii/jubilejnye/chelovek-truda/novinka-cb-rf-10-rublej-914190/",
+                    "title": "Монета 10 рублей 2026 «Человек труда – Энергетик»"
+                  },
+                  {
+                    "url": "https://coins-in-purse.ru/energetik_chelovek_truda_moneta_10_rubley_2026_goda_v_blistere_iz_bankovskogo_meshka_1",
+                    "title": "Энергетик. Человек труда, Монета 10 рублей 2026 года..."
+                  }
+                ]
+              },
+              {
+                "branch": "yandex",
+                "query": "site:cbr.ru монета Энергетик серия Человек труда",
+                "operation": "search",
+                "cache": "miss",
+                "status": "ok",
+                "returned": 5,
+                "matched": [
+                  "https://cbr.ru/press/pr?file=639312811918035078COINS.htm",
+                  "https://cbr.ru/cash_circulation/memorable_coins/coins_base/ShowCoins/?cat_num=5714-0117",
+                  "https://cbr.ru/cash_circulation/memorable_coins/plan/",
+                  "https://cbr.ru/press/pr/?file=638950791065490980COINS.htm",
+                  "https://cbr.ru/rbr/dir_decisions/rsd_2026-07-07_29_02/"
+                ],
+                "hits": [
+                  {
+                    "url": "https://cbr.ru/press/pr?file=639312811918035078COINS.htm",
+                    "title": "Энергетик: новая монета серии «Человек труда» | Банк России"
+                  },
+                  {
+                    "url": "https://cbr.ru/cash_circulation/memorable_coins/coins_base/ShowCoins/?cat_num=5714-0117",
+                    "title": "Энергетик | Банк России"
+                  },
+                  {
+                    "url": "https://cbr.ru/cash_circulation/memorable_coins/plan/",
+                    "title": "План выпуска монет | Банк России"
+                  },
+                  {
+                    "url": "https://cbr.ru/press/pr/?file=638950791065490980COINS.htm",
+                    "title": "Человек труда: новая монета | Банк России"
+                  },
+                  {
+                    "url": "https://cbr.ru/rbr/dir_decisions/rsd_2026-07-07_29_02/",
+                    "title": "Решение Совета директоров Банка России о выпуске в обращение..."
+                  }
+                ]
+              },
+              {
+                "branch": "yandex",
+                "query": "монета Энергетик 10 рублей серия Человек труда опровержение",
+                "operation": "search",
+                "cache": "miss",
+                "status": "filtered",
+                "returned": 5,
+                "matched": [],
+                "hits": [
+                  {
+                    "url": "https://www.ozon.ru/product/moneta-10-rubley-2026-energetik-rabotnik-energeticheskiy-otrasli-chelovek-truda-unc-6487482942/",
+                    "title": "Монета 10 рублей 2026 Энергетик - работник..."
+                  },
+                  {
+                    "url": "https://market.yandex.ru/card/pamyatnaya-moneta-rossii-10-rubley-2026-goda-energetik-seriya-chelovek-truda-mmd-unc/256554110596562944",
+                    "title": "Памятная монета России 10 рублей 2026 года Энергетик..."
+                  },
+                  {
+                    "url": "https://www.mir-monet.ru/store/10-rubley-2020g-chelovek-truda/novinka-cb-rf-10-rubley-2026-mmd-chelovek-truda---energetik-m/",
+                    "title": "НОВИНКА ЦБ РФ! 10 рублей 2026 ММД \"Человек труда...\""
+                  },
+                  {
+                    "url": "https://www.wildberries.ru/catalog/2579540129/detail.aspx",
+                    "title": "Монета 10 рублей Человек труда Энергетик 2026"
+                  },
+                  {
+                    "url": "https://2eurostore.ru/catalog/monety_rossiyskoy_federatsii/chelovek_truda/rossiya-10-rubley-chelovek-truda-2026-energetik/",
+                    "title": "Россия 10 рублей Человек труда 2026 Энергетик"
+                  }
+                ]
+              },
+              {
+                "branch": "yandex",
+                "operation": "read",
+                "url": "https://cbr.ru/press/pr?file=639312811918035078COINS.htm",
+                "status": "ok",
+                "candidate_id": "https://cbr.ru/press/pr?file=639312811918035078COINS.htm",
+                "excerpt": {
+                  "method": "snippet_exact",
+                  "snippet_matched": true,
+                  "anchor_span": [
+                    121,
+                    296
+                  ],
+                  "excerpt_span": [
+                    0,
+                    1406
+                  ],
+                  "tokens_before": 47,
+                  "tokens_anchor": 65,
+                  "tokens_after": 300,
+                  "tokens_total": 412,
+                  "tokenizer": "Qwen/Qwen3.8-27B",
+                  "tokenizer_revision": "366a23fd246985933964e9d21ac63eb3a93190ab",
+                  "parser_scope": "main",
+                  "document_chars": 1563
+                }
+              },
+              {
+                "branch": "yandex",
+                "operation": "read",
+                "url": "https://cbr.ru/cash_circulation/memorable_coins/coins_base/ShowCoins/?cat_num=5714-0117",
+                "status": "ok",
+                "candidate_id": "https://cbr.ru/cash_circulation/memorable_coins/coins_base/ShowCoins/?cat_num=5714-0117",
+                "excerpt": {
+                  "method": "snippet_exact",
+                  "snippet_matched": true,
+                  "anchor_span": [
+                    439,
+                    790
+                  ],
+                  "excerpt_span": [
+                    0,
+                    1604
+                  ],
+                  "tokens_before": 216,
+                  "tokens_anchor": 108,
+                  "tokens_after": 252,
+                  "tokens_total": 576,
+                  "tokenizer": "Qwen/Qwen3.8-27B",
+                  "tokenizer_revision": "366a23fd246985933964e9d21ac63eb3a93190ab",
+                  "parser_scope": "main",
+                  "document_chars": 1604
+                }
+              },
+              {
+                "branch": "yandex",
+                "operation": "read",
+                "url": "https://cbr.ru/cash_circulation/memorable_coins/plan/",
+                "status": "ok",
+                "candidate_id": "https://cbr.ru/cash_circulation/memorable_coins/plan/",
+                "excerpt": {
+                  "method": "query_fallback",
+                  "snippet_matched": false,
+                  "anchor_span": null,
+                  "excerpt_span": [
+                    3327,
+                    4675
+                  ],
+                  "tokens_before": 300,
+                  "tokens_anchor": 0,
+                  "tokens_after": 300,
+                  "tokens_total": 600,
+                  "tokenizer": "Qwen/Qwen3.8-27B",
+                  "tokenizer_revision": "366a23fd246985933964e9d21ac63eb3a93190ab",
+                  "parser_scope": "main",
+                  "document_chars": 15604
+                }
+              },
+              {
+                "branch": "yandex",
+                "operation": "read",
+                "url": "https://cbr.ru/press/pr/?file=638950791065490980COINS.htm",
+                "status": "ok",
+                "candidate_id": "https://cbr.ru/press/pr/?file=638950791065490980COINS.htm",
+                "excerpt": {
+                  "method": "snippet_normalized",
+                  "snippet_matched": true,
+                  "anchor_span": [
+                    983,
+                    1285
+                  ],
+                  "excerpt_span": [
+                    0,
+                    1618
+                  ],
+                  "tokens_before": 298,
+                  "tokens_anchor": 71,
+                  "tokens_after": 96,
+                  "tokens_total": 464,
+                  "tokenizer": "Qwen/Qwen3.8-27B",
+                  "tokenizer_revision": "366a23fd246985933964e9d21ac63eb3a93190ab",
+                  "parser_scope": "main",
+                  "document_chars": 1618
+                }
+              }
+            ],
+            "critic": [
+              {
+                "candidate_id": "https://cbr.ru/press/pr?file=639312811918035078COINS.htm",
+                "decision": "keep",
+                "reason": "Документ подтверждает выпуск монеты «Энергетик» номиналом 10 рублей в серии «Человек труда»."
+              },
+              {
+                "candidate_id": "https://cbr.ru/cash_circulation/memorable_coins/coins_base/ShowCoins/?cat_num=5714-0117",
+                "decision": "keep",
+                "reason": "База данных подтверждает характеристики монеты «Энергетик»: номинал 10 рублей и серия «Человек труда»."
+              },
+              {
+                "candidate_id": "https://cbr.ru/cash_circulation/memorable_coins/plan/",
+                "decision": "keep",
+                "reason": "Список монет подтверждает наличие монеты «Энергетик» номиналом 10 рублей в серии «Человек труда»."
+              },
+              {
+                "candidate_id": "https://cbr.ru/press/pr/?file=638950791065490980COINS.htm",
+                "decision": "reject",
+                "reason": "Документ описывает выпуск другой монеты серии «Человек труда» («Работник сельского хозяйства...») в 2025 году."
+              }
+            ],
+            "discarded": [
+              {
+                "candidate_id": "https://cbr.ru/cash_circulation/memorable_coins/coins_base/ShowCoins/?cat_num=5714-0117",
+                "reason": "quote_mismatch"
+              }
+            ]
+          }
+        ],
+        "diagnostics": {
+          "level": "medium",
+          "flags": [
+            {
+              "code": "quote_mismatch",
+              "level": "medium",
+              "message": "Агент отбросил цитату, которую не нашёл в прочитанном тексте.",
+              "source": null
+            },
+            {
+              "code": "same_publisher",
+              "level": "low",
+              "message": "cbr.ru. Несколько ссылок ведут на один сайт или канал.",
+              "source": "cbr.ru"
+            },
+            {
+              "code": "one_source",
+              "level": "low",
+              "message": "Решающее свидетельство найдено только на одном сайте или канале.",
+              "source": null
+            },
+            {
+              "code": "read_limit",
+              "level": "low",
+              "message": "Раунд исчерпал лимит чтения. Часть разрешённых ссылок осталась без проверки.",
+              "source": null
+            }
+          ],
+          "sources": []
+        }
+      }
+    ],
+    "max_rounds": 3,
+    "search_branches": [
+      "yandex"
+    ],
+    "elapsed_ms": 128420
+  },
+  "model_calls": 12,
+  "hosts": [
+    "cbr.ru",
+    "www.cbr.ru",
+    "rosstat.gov.ru",
+    "government.ru",
+    "tass.ru",
+    "ria.ru",
+    "interfax.ru",
+    "www.rbc.ru",
+    "www.kommersant.ru",
+    "www.vedomosti.ru"
+  ]
+}
